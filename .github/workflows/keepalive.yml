@@ -1,0 +1,20 @@
+name: Keep Qdrant & Render Alive (Free-Tier Idle Guard)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Every Monday 09:00 UTC to prevent Qdrant 1-wk suspend / 4-wk delete
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend /health endpoint
+        env:
+          HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
+        run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "Set repository variable BACKEND_HEALTH_URL after Render deployment."
+            exit 0
+          fi
+          curl -fsSL "$HEALTH_URL"
