@@ -1,0 +1,15 @@
+NovaCloud Customer FAQ & 2026 Policy Addendum
+=============================================
+
+Q1: What regional currencies are supported for Pro billing?
+A: NovaCloud supports USD ($49/month), EUR (€45/month), and GBP (£39/month) billing options.
+
+Q2: Can Starter users enable SAML Single Sign-On (SSO)?
+A: No. SAML SSO and SOC2 audit log exports are exclusive to the Enterprise plan ($499/month).
+
+Q3: How long are deleted vector embeddings retained?
+A: Deleted document vectors are purged immediately from Qdrant indexes upon DELETE /documents/{id}.
+
+2026 Policy Addendum — Travel Meal Reimbursement Update:
+Effective January 2026, the daily business travel meal reimbursement cap has been updated to
+$75 per day for Tier-1 cities (superseding the older $50/day limit listed in the 2025 HR Policy PDF).
