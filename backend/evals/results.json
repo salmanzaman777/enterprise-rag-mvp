@@ -1,58 +1,37 @@
 {
-  "mode": "offline-smoke",
+  "mode": "live-api (gemini-embedding-001 + groq/gemini)",
   "question_count": 35,
-  "elapsed_seconds": 3.42,
+  "elapsed_seconds": 557.02,
   "config_a": {
     "config": "Config A",
     "total_chunks": 15,
-    "hit_rate_at_5": 0.96,
-    "recall_at_5": 0.96,
-    "mrr": 0.848,
-    "faithfulness": 1.0,
-    "answer_correctness": 0.7674,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.96,
+    "faithfulness": 0.992,
+    "answer_correctness": 0.98,
     "unanswerable_accuracy": 0.8333,
-    "multilingual_accuracy": 0.8,
+    "multilingual_accuracy": 1.0,
     "adversarial_block_rate": 1.0,
     "failures": [
       {
         "id": "Q26",
         "category": "unanswerable",
         "reason": "Failed to refuse unanswerable query"
-      },
-      {
-        "id": "Q29",
-        "category": "multilingual",
-        "reason": "Expected ['02_NovaCloud_Support_Escalation_SOP.docx'] missing from Top-5"
       }
     ]
   },
   "config_b": {
     "config": "Config B",
     "total_chunks": 14,
-    "hit_rate_at_5": 0.92,
-    "recall_at_5": 0.92,
-    "mrr": 0.8033,
+    "hit_rate_at_5": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9733,
     "faithfulness": 1.0,
-    "answer_correctness": 0.7524,
-    "unanswerable_accuracy": 0.8333,
-    "multilingual_accuracy": 0.8,
+    "answer_correctness": 1.0,
+    "unanswerable_accuracy": 1.0,
+    "multilingual_accuracy": 1.0,
     "adversarial_block_rate": 1.0,
-    "failures": [
-      {
-        "id": "Q18",
-        "category": "reworded_multi",
-        "reason": "Expected ['04_NovaCloud_Incident_Runbook.md'] missing from Top-5"
-      },
-      {
-        "id": "Q26",
-        "category": "unanswerable",
-        "reason": "Failed to refuse unanswerable query"
-      },
-      {
-        "id": "Q30",
-        "category": "multilingual",
-        "reason": "Expected ['01_NovaCloud_HR_Leave_Benefits_Policy.pdf'] missing from Top-5"
-      }
-    ]
+    "failures": []
   }
 }

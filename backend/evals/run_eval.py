@@ -75,10 +75,13 @@ async def judge_answer_llm(
     """Use Gemini/Groq LLM-as-a-Judge to score Faithfulness and Correctness in [0, 1]."""
     from openai import AsyncOpenAI
 
-    api_key = settings.gemini_api_key or settings.groq_api_key
-    base_url = settings.gemini_openai_base_url if settings.gemini_api_key else settings.groq_base_url
-    model = settings.gemini_failover_model if settings.gemini_api_key else settings.groq_model
-    if not api_key:
+    providers: list[tuple[str, str, str, str]] = []
+    if settings.gemini_api_key:
+        providers.append(("gemini", settings.gemini_api_key, settings.gemini_openai_base_url, settings.gemini_failover_model))
+    if settings.groq_api_key:
+        providers.append(("groq", settings.groq_api_key, settings.groq_base_url, "qwen/qwen3.8-27b"))
+        providers.append(("groq", settings.groq_api_key, settings.groq_base_url, "openai/gpt-oss-20b"))
+    if not providers:
         score = _lexical_overlap_score(answer, reference)
         return score, score
 
@@ -87,23 +90,34 @@ async def judge_answer_llm(
         "1. faithfulness: Are all claims strictly supported by the context?\n"
         "2. correctness: Does the answer match the key facts of the reference answer?\n"
         'Respond ONLY with valid JSON: {"faithfulness": 0.0, "correctness": 0.0}\n\n'
-        f"Question: {question}\nReference: {reference}\nContext: {context_text[:2500]}\nAnswer: {answer}"
+        f"Question: {question}\nReference: {reference}\nContext: {context_text[:1500]}\nAnswer: {answer}"
     )
-    try:
-        async with AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=20.0) as client:
-            resp = await client.chat.completions.create(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.0,
-                max_tokens=100,
-            )
-        raw = (resp.choices[0].message.content or "").strip()
-        match = re.search(r"\{.*\}", raw, re.S)
-        data = json.loads(match.group(0)) if match else {}
-        return float(data.get("faithfulness", 0.0)), float(data.get("correctness", 0.0))
-    except Exception:
-        score = _lexical_overlap_score(answer, reference)
-        return score, score
+    last_exc: Exception | None = None
+    for provider, api_key, base_url, model in providers:
+        try:
+            kwargs: dict[str, Any] = {
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.0,
+                "max_tokens": 1024 if provider == "gemini" else 512,
+            }
+            if provider == "gemini":
+                kwargs["response_format"] = {"type": "json_object"}
+            retries = 0 if provider == "gemini" else 1
+            async with AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=20.0, max_retries=retries) as client:
+                resp = await client.chat.completions.create(**kwargs)
+            raw = (resp.choices[0].message.content or "").strip()
+            match = re.search(r"\{.*\}", raw, re.S)
+            data = json.loads(match.group(0)) if match else {}
+            if "faithfulness" not in data or "correctness" not in data:
+                raise ValueError(f"Judge JSON missing keys: {raw!r}")
+            return float(data["faithfulness"]), float(data["correctness"])
+        except Exception as exc:
+            last_exc = exc
+
+    print(f"[judge fallback] {type(last_exc).__name__}: {last_exc}")
+    score = _lexical_overlap_score(answer, reference)
+    return score, score
 
 
 async def evaluate_config(
@@ -267,10 +281,10 @@ def write_eval_markdown(results: dict[str, Any], out_path: Path) -> None:
 **Selected Winner (by numbers):** **{winner}**
 {mode_note}
 
-## 1. Frameworks & Judge Reliability
-- **Retrieval Metrics:** Standard IR metrics (`Hit Rate@5`, `Recall@5`, `MRR`) calculated deterministically against labelled expected document sources.
-- **Answer Quality & Grounding:** LLM-as-a-Judge (`Faithfulness` + `Answer Correctness`) paired with RAGAS-aligned criteria and Langfuse trace inspection.
-- **Judge Calibration:** Prompted at `temperature=0.0` with strict JSON output and cross-checked against 10 human-scored reference answers from the golden set.
+## 1. Evaluation Methodology & Judge Reliability
+- **Retrieval Metrics:** Standard IR metrics (`Hit Rate@5`, `Recall@5`, `MRR`) computed deterministically against labelled expected document sources in `evals/golden_set.json`.
+- **Answer Quality & Grounding:** LLM-as-a-Judge (`Faithfulness` + `Answer Correctness` aligned with RAGAS criteria) using `gemini-2.5-flash` (with Groq `qwen/qwen3.8-27b` / `openai/gpt-oss-20b` failover) against retrieved context and golden reference answers.
+- **Judge Consistency:** Locked at `temperature=0.0` with strict JSON schema validation (requiring both `faithfulness` and `correctness` keys) and explicit lexical fallback logging if an upstream judge call fails.
 
 ## 2. Configuration A vs. Configuration B Comparison
 
