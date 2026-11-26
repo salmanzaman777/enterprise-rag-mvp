@@ -79,7 +79,11 @@ Open UI at **http://localhost:5173**
 ## How to Run Tests & Evaluation
 
 ### Stage-1 Pipeline Notebook
-Open `backend/notebooks/01_pipeline_step_by_step.ipynb` (already executed with visible outputs).
+Open `backend/notebooks/01_pipeline_step_by_step.ipynb` (executed with live Gemini embeddings & Groq grounded answering outputs), or regenerate/re-run it:
+```bash
+cd backend
+python notebooks/build_and_run_notebook.py
+```
 
 ### Stage-2 Pytest Suite
 ```bash

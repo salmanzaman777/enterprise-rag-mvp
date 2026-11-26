@@ -49,7 +49,7 @@ Every architectural choice balances four weighted criteria:
 - **Trade-off:** Slight precision ceiling on subtle phrasing vs. 3x faster response and zero local model memory.
 
 ### Decision 7: LLM Selection & Failover
-- **Chosen:** Primary **GroqCloud `openai/gpt-oss-120b`** (~500 tok/s) with automatic failover to **Google `gemini-2.5-flash`**, wrapped in the standard `AsyncOpenAI` SDK (enabling a 1-line `USE_OLLAMA=true` local privacy toggle).
+- **Chosen:** Primary **GroqCloud `openai/gpt-oss-120b`** (~500 tok/s) with automatic failover to **Google `gemini-2.5-flash`** and **GroqCloud `openai/gpt-oss-20b`**, wrapped in the standard `AsyncOpenAI` SDK (enabling a 1-line `USE_OLLAMA=true` local privacy toggle).
 - **Why:** Groq provides sub-second TTFT at $0; Gemini failover absorbs Groq `429` (8K TPM / 1K RPD) spikes cleanly.
 - **Rejected:** Paid OpenAI/Anthropic APIs, Gemini-only single point of failure, and banned no-code builders (Flowise/Dify).
 - **Trade-off:** Free-tier providers log traffic per standard terms; UI warns against PII and supports local Ollama mode.
