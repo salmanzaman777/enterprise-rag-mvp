@@ -68,6 +68,8 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
         groq_api_key="",
         gemini_api_key="test-key",
         jwt_secret_key="pytest-jwt-secret-key-at-least-32-bytes-long",
+        langfuse_public_key="",
+        langfuse_secret_key="",
         similarity_threshold=0.35,
     )
     app = create_app(custom_db=InMemoryStore(), custom_vectors=InMemoryVectorStore(), custom_settings=cfg)

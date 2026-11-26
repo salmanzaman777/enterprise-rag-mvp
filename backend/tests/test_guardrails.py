@@ -84,14 +84,38 @@ def test_output_guardrail_blocks_secret_leaks_and_unretrieved_cites() -> None:
         )
     ]
 
-    # Should keep [1] and strip fake [9]
+    # Should keep [1] (including fullwidth 【1】 normalized to [1]) and strip fake [9]
     cleaned, cites = validate_and_clean_output("Employees get 22 days [1] and free cars [9].", retrieved)
     assert "[1]" in cleaned
     assert "[9]" not in cleaned
     assert len(cites) == 1
     assert cites[0].chunk_id == 1
 
+    fw_cleaned, fw_cites = validate_and_clean_output("Employees get 22 days 【1】 【99】.", retrieved)
+    assert "[1]" in fw_cleaned
+    assert "99" not in fw_cleaned
+    assert [c.chunk_id for c in fw_cites] == [1]
+
     # Should block leaked Groq/Gemini secret key patterns
     blocked, blocked_cites = validate_and_clean_output("Here is key gsk_1234567890abcdef1234", retrieved)
     assert "blocked" in blocked.lower()
     assert blocked_cites == []
+
+
+def test_tracer_span_propagates_exceptions_cleanly() -> None:
+    """Verify Tracer.span does not swallow or double-yield on inner exceptions."""
+    from contextlib import contextmanager
+    from app.observability import Tracer
+
+    class _FakeSpanClient:
+        @contextmanager
+        def start_as_current_observation(self, **_kwargs):
+            yield "span-obj"
+
+    tracer = Tracer(Settings(langfuse_public_key="", langfuse_secret_key=""))
+    tracer._client = _FakeSpanClient()
+
+    with pytest.raises(ValueError, match="boom"):
+        with tracer.span("test_span") as obs:
+            assert obs == "span-obj"
+            raise ValueError("boom")

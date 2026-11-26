@@ -1,7 +1,7 @@
 """Observability module: Langfuse Cloud tracing + rolling p50/p95 & token metrics."""
 
 from collections import deque
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import logging
 from typing import Any, Iterator
 
@@ -88,19 +88,23 @@ class Tracer:
             yield None
             return
 
-        # Support both Langfuse v3 (start_as_current_observation) and v2 (trace/span)
-        try:
-            if hasattr(self._client, "start_as_current_observation"):
-                with self._client.start_as_current_observation(
-                    as_type="span", name=name, input=metadata
-                ) as obs:
-                    yield obs
-                return
-            trace = self._client.trace(name=name, metadata=metadata or {})
-            yield trace
-        except Exception as exc:
-            logger.debug("Langfuse span error (%s): %s", name, exc)
-            yield None
+        # Support both Langfuse v3+ (start_as_current_observation) and v2 (trace)
+        # without swallowing or double-yielding on caller exceptions.
+        with ExitStack() as stack:
+            obs: Any = None
+            try:
+                if hasattr(self._client, "start_as_current_observation"):
+                    obs = stack.enter_context(
+                        self._client.start_as_current_observation(
+                            as_type="span", name=name, input=metadata
+                        )
+                    )
+                else:
+                    obs = self._client.trace(name=name, metadata=metadata or {})
+            except Exception as exc:
+                logger.debug("Langfuse span error (%s): %s", name, exc)
+                obs = None
+            yield obs
 
     def flush(self) -> None:
         """Flush buffered events without crashing the request lifecycle."""

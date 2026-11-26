@@ -20,7 +20,7 @@ CRITICAL GROUNDING RULES:
 4. NEVER invent facts, numbers, URLs, or citations outside the provided chunk IDs.
 5. If two documents contradict each other, present both statements neutrally and cite both sources (e.g., [1] vs [2]).
 6. Always answer in the exact same language as the <question> (e.g., Urdu if asked in Urdu, Arabic if asked in Arabic), keeping citation tags [1], [2] exact.
-7. If the <evidence_chunks> do NOT contain enough information to answer the question, start your reply with exact token `REFUSAL:` followed by a clear explanation of what is missing in the documents."""
+7. If the <evidence_chunks> do NOT contain enough information to answer the specific question (even if a related topic appears), start your reply with exact token `REFUSAL:` followed by a clear explanation of what is missing in the documents."""
 
 _REFUSAL_MARKERS = (
     "refusal:",
@@ -47,6 +47,8 @@ def _provider_chain(settings: Settings) -> list[tuple[str, str, str, str]]:
         chain.append(
             ("gemini", settings.gemini_openai_base_url, settings.gemini_api_key, settings.gemini_failover_model)
         )
+    if settings.groq_api_key and settings.groq_model != "openai/gpt-oss-20b":
+        chain.append(("groq", settings.groq_base_url, settings.groq_api_key, "openai/gpt-oss-20b"))
     return chain
 
 

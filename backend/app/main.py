@@ -1,5 +1,6 @@
 """FastAPI application entry point and thin route handlers (zero business logic in routes)."""
 
+import asyncio
 from contextlib import asynccontextmanager
 import logging
 import time
@@ -176,8 +177,7 @@ def create_app(
         cfg: Settings = Depends(get_app_settings),
     ) -> HealthResponse:
         """Check connectivity to Neon Postgres, Qdrant Vector DB, and active LLM mode."""
-        db_status = await db.health_check()
-        vec_status = await vectors.health_check()
+        db_status, vec_status = await asyncio.gather(db.health_check(), vectors.health_check())
         llm_mode = "ollama-local" if cfg.use_ollama else "groq-primary+gemini-failover"
         overall = "ok" if "ok" in db_status and "ok" in vec_status else "degraded"
         return HealthResponse(status=overall, database=db_status, vector_db=vec_status, llm_mode=llm_mode)

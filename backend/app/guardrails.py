@@ -49,6 +49,7 @@ _SECRET_LEAK_PATTERNS = [
 ]
 
 _CITE_TAG_RE = re.compile(r"\[(\d+)\]")
+_FULLWIDTH_CITE_RE = re.compile(r"【(\d+)】")
 
 
 def _matches_any(text: str, patterns: list[re.Pattern[str]]) -> bool:
@@ -172,7 +173,8 @@ def validate_and_clean_output(
         # Strip hallucinated citation number pointing outside retrieved chunks
         return ""
 
-    cleaned_answer = _CITE_TAG_RE.sub(_keep_valid_cite, raw_answer).strip()
+    normalized_answer = _FULLWIDTH_CITE_RE.sub(r"[\1]", raw_answer)
+    cleaned_answer = _CITE_TAG_RE.sub(_keep_valid_cite, normalized_answer).strip()
     cleaned_answer = re.sub(r" {2,}", " ", cleaned_answer)
 
     citations = [
