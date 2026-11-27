@@ -87,17 +87,13 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 ---
 
-## 7. Free Deployment (Render Backend + Vercel Frontend — Bonus B8)
-1. **Backend on Render (https://render.com):**
-   - Push `enterprise-rag-mvp` to a **public GitHub repository**.
-   - Click **New + -> Web Service** -> connect your GitHub repo.
-   - **Root Directory:** `backend` | **Runtime:** `Python 3` (or `Docker`).
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Instance Type:** `Free` (512 MB RAM).
-   - Add all `.env` variables under **Environment -> Environment Variables** (remember to update `ALLOWED_ORIGINS` with your Vercel URL once deployed!).
-2. **Frontend on Vercel (https://vercel.com):**
-   - Click **Add New -> Project** -> import the same GitHub repo.
-   - **Root Directory:** `frontend` | **Framework Preset:** `Vite`.
-   - Add **Environment Variable:** `VITE_API_BASE_URL=https://your-render-app.onrender.com`
-   - Click **Deploy**!
+## 7. Zero-Card Free Deployment (Vercel Multi-Service — Bonus B8)
+Deploy both the React Business Portal and FastAPI backend together under **one Vercel URL** (zero credit card required) via our root `vercel.json`:
+1. **Push your fork/repo to GitHub.**
+2. **Import on Vercel (https://vercel.com/new):**
+   - Click **Add New… -> Project** -> select your GitHub repo.
+   - Leave **Root Directory** at `./` and **Framework Preset** as **Other** (`vercel.json` automatically configures `frontend` on Vite + `backend` on FastAPI Python `3.12`).
+   - Expand **Environment Variables** -> click **Import .env** -> upload your **root `.env`** *(do not import `frontend/.env`)*.
+   - Click **Deploy**! Both `/` (Business Portal) and `/docs` (Swagger API) go live on one single `https://<your-app>.vercel.app` URL *(max `4.5 MB` per upload on Vercel Free serverless; `15 MB` locally/Docker)*.
+3. **Weekly Qdrant Keepalive:**
+   - In GitHub **Settings -> Secrets and variables -> Actions -> Repository variables**, set `BACKEND_HEALTH_URL=https://<your-app>.vercel.app/health` so `.github/workflows/keepalive.yml` keeps Qdrant Free active weekly.

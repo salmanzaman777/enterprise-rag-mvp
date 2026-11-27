@@ -1,6 +1,6 @@
 # Zero-Cost Production RAG Service (`enterprise-rag-mvp`)
 
-A 100% code-based, **$0.00/month** enterprise RAG service built with **FastAPI**, **React + Vite + Tailwind**, **Google `gemini-embedding-001`**, **Qdrant Cloud Free**, **Neon Serverless Postgres**, **Groq (`openai/gpt-oss-120b`) + Gemini 2.5 Flash failover**, **Llama Prompt Guard 2**, and **Langfuse Cloud Free**.
+A 100% code-based, **$0.00/month (zero credit card)** enterprise RAG service built with **FastAPI**, **React + Vite + Tailwind**, **Google `gemini-embedding-001`**, **Qdrant Cloud Free**, **Neon Serverless Postgres**, **Groq (`openai/gpt-oss-120b`) + Gemini 2.5 Flash failover**, **Llama Prompt Guard 2**, and **Langfuse Cloud Free** — deployed as a unified multi-service app on **Vercel**.
 
 ---
 
@@ -38,8 +38,10 @@ enterprise-rag-mvp/
 │   ├── tests/                 # Stage-2 pytest unit & end-to-end API suite
 │   ├── requirements.txt       # Minimal production runtime deps (<220 MB RAM)
 │   ├── requirements-dev.txt   # Local dev/eval/notebook deps
-│   └── Dockerfile
+│   ├── .python-version        # Pinned Python 3.12 runtime for Vercel
+│   └── Dockerfile             # Optional backend-only container build
 ├── frontend/                  # React + Vite + Tailwind Business UI
+├── Dockerfile                 # Optional unified multi-stage Docker container
 ├── vercel.json                # Multi-service Vercel deployment (Frontend + FastAPI)
 └── docs/
     ├── ARCHITECTURE_BLOCK_DIAGRAM.pdf  # Single-page TOGAF system architecture & flow

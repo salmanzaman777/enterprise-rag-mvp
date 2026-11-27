@@ -1,6 +1,6 @@
 # Architecture & Design Decisions (`DESIGN.md`)
 
-This system is 100% code-based (FastAPI + React + pure-Python RAG layers), uses zero no-code RAG auto-builders, and operates within a strict **$0.00/month** cloud budget and Render's **512 MB RAM** limit.
+This system is 100% code-based (FastAPI + React + pure-Python RAG layers), uses zero no-code RAG auto-builders, and operates within a strict **$0.00/month (zero credit card)** budget on **Vercel Multi-Service (Vite Edge + FastAPI Python 3.12 Fluid Compute, 2 GB RAM)** while remaining container-portable (`Dockerfile` <220 MB RAM).
 
 Every architectural choice balances four weighted criteria:
 - **Answer Quality (35%)**
@@ -20,8 +20,8 @@ Every architectural choice balances four weighted criteria:
 
 ### Decision 2: Text Extraction
 - **Chosen:** `PyMuPDF4LLM` + `PyMuPDF`, `python-docx` (walking XML body children in order so Word tables become Markdown pipe tables), `python-pptx` (shapes, tables, and speaker notes), and strict UTF-8 decoding.
-- **Why:** Fast CPU execution (~0.6s startup) and low memory (~220 MB steady state), cleanly fitting Render's 512 MB limit while detecting scanned/image-only PDFs (`<50` chars/page -> `400 Bad Request`).
-- **Rejected:** IBM Docling (~1.9 GB PyTorch footprint causes instant Render OOM), `PyPDF2` (breaks multi-column tables), and paid third-party SaaS parsers (LlamaParse).
+- **Why:** Fast CPU execution (~0.6s startup) and tiny memory footprint (<220 MB steady state, well under Vercel's 500 MB Python bundle limit and container caps) while detecting scanned/image-only PDFs (`<50` chars/page -> `400 Bad Request`). Local/Docker supports up to `15 MB` per upload (`4.5 MB` serverless body limit on Vercel Free).
+- **Rejected:** IBM Docling (~1.9 GB PyTorch footprint causes instant free-tier bundle overflow/OOM), `PyPDF2` (breaks multi-column tables), and paid third-party SaaS parsers (LlamaParse).
 - **Trade-off:** Scanned OCR PDFs are rejected cleanly instead of OCR'd; Phase-2 Cloud Run deployment can swap in MIT Docling if OCR is required.
 
 ### Decision 3: Chunking Strategy
@@ -33,18 +33,18 @@ Every architectural choice balances four weighted criteria:
 ### Decision 4: Embedding Model
 - **Chosen:** Google `gemini-embedding-001` via API with **768-dim Matryoshka (MRL)** truncation + L2 normalization + `task_type` (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`).
 - **Why:** Top-tier multilingual MTEB performance (supporting Urdu and Arabic queries over English docs for Bonus B2), 2,048-token input limit, $0 free API, and **0 MB local RAM**.
-- **Rejected:** Local `BGE-Large` / `E5` PyTorch models (>1.5 GB RAM triggers Render OOM), OpenAI/Cohere paid APIs, and `all-MiniLM-L6-v2` (weak non-English retrieval).
+- **Rejected:** Local `BGE-Large` / `E5` PyTorch models (>1.5 GB RAM exceeds serverless & free container limits), OpenAI/Cohere paid APIs, and `all-MiniLM-L6-v2` (weak non-English retrieval).
 - **Trade-off:** External network hop (~200 ms) traded for 0 MB RAM footprint and strong multilingual accuracy.
 
 ### Decision 5: Vector Database
 - **Chosen:** **Qdrant Cloud Free Tier** (1 GB RAM, 4 GB disk, HNSW Cosine, REST HTTPS) + **Neon Serverless Postgres** (1 GB permanent relational store for users and SHA-256 registry).
-- **Why:** Persistent storage independent of Render's ephemeral disk, native `user_id`/`doc_id` payload indexing for multi-tenant isolation, instant point deletion (`204`), and no 7-day Supabase pause or 30-day Render Postgres expiration.
-- **Rejected:** Local FAISS/ChromaDB (wiped when Render free container sleeps), Supabase/Render free DBs (expire or auto-pause).
+- **Why:** Persistent storage independent of ephemeral serverless/container disks, native `user_id`/`doc_id` payload indexing for multi-tenant isolation, instant point deletion (`204`), and no 7-day Supabase pause or 30-day expiring DBs.
+- **Rejected:** Local FAISS/ChromaDB (wiped across ephemeral serverless invocations), Supabase/Render expiring free DBs.
 - **Trade-off:** Qdrant Free suspends after 1 week of zero traffic, mitigated via `.github/workflows/keepalive.yml`.
 
 ### Decision 6: Retrieval Settings (Single-Stage, No Reranking)
 - **Chosen:** Single-stage HNSW Cosine similarity search (`top_k=5`, `score_threshold=0.35`, strict `user_id` filter, optional `doc_ids` filter).
-- **Why:** Omitting a local cross-encoder reranker keeps end-to-end latency `<2.0s`, preserves container RAM `<220 MB`, and exposes pure, interpretable Cosine scores to the UI's Retrieved Chunks Panel.
+- **Why:** Omitting a local cross-encoder reranker keeps end-to-end latency fast (<2.0s), avoids heavyweight ML bundles, and returns exact Cosine scores (displayed cleanly in the Business UI as `% match` badges with raw `0.xxxx` tooltip inside **Supporting Document Excerpts**).
 - **Rejected:** Local cross-encoder rerankers (high CPU latency + RAM spikes; alters raw scores).
 - **Trade-off:** Slight precision ceiling on subtle phrasing vs. 3x faster response and zero local model memory.
 
