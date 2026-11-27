@@ -139,7 +139,7 @@ class QdrantVectorStore:
                 ),
             )
         # Ensure payload indexes exist for strict filtered queries in Qdrant Cloud
-        for field_name in ("user_id", "doc_id"):
+        async def _ensure_index(field_name: str) -> None:
             try:
                 await self._client.create_payload_index(
                     collection_name=self._settings.qdrant_collection,
@@ -148,6 +148,8 @@ class QdrantVectorStore:
                 )
             except Exception:
                 pass
+
+        await asyncio.gather(_ensure_index("user_id"), _ensure_index("doc_id"))
 
     async def health_check(self) -> str:
         try:

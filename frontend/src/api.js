@@ -15,6 +15,9 @@ function formatFriendlyError(status, detail) {
   if (/off-topic/i.test(raw)) {
     return "I can only answer questions related to your uploaded business documents.";
   }
+  if (status === 413) {
+    return "File exceeds the 4.5 MB hosted upload size limit. Please upload a smaller file.";
+  }
   if (status === 415) {
     return "Unsupported file format. Please upload PDF, Word, PowerPoint, Markdown, or Text files.";
   }

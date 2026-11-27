@@ -102,8 +102,7 @@ def create_app(
             logger.warning("QDRANT_URL/API_KEY unset: falling back to InMemoryVectorStore for local demo.")
             vector_store = InMemoryVectorStore()
 
-        await db_store.init()
-        await vector_store.init()
+        await asyncio.gather(db_store.init(), vector_store.init())
 
         app.state.settings = settings
         app.state.db = db_store

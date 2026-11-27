@@ -18,6 +18,7 @@ env/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+public/
 npm-debug.log*
 # Local conversation and server command docs (not for repo)
 conversation_memory.md

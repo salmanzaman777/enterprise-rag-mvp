@@ -5,6 +5,7 @@
 **/.env.*
 frontend/node_modules
 frontend/dist
+public
 backend/.pytest_cache
 backend/evals
 backend/notebooks
