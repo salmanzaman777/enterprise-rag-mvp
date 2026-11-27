@@ -12,7 +12,7 @@ const SAMPLE_PROMPTS = [
 function renderFormattedAnswer(text) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i} className="font-semibold text-white">
+      <strong key={i} className="font-bold text-black">
         {part.slice(2, -2)}
       </strong>
     ) : (
@@ -21,8 +21,9 @@ function renderFormattedAnswer(text) {
   );
 }
 
-export default function ChatPanel({ token, selectedDocIds, documentsCount, onAuthExpired }) {
+export default function ChatPanel({ token, selectedDocIds, documentsCount, onAnswerReady, onAuthExpired }) {
   const [question, setQuestion] = useState("");
+  const [inputDirty, setInputDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [history, setHistory] = useState([]);
@@ -34,6 +35,16 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
   const activeItem = history[activeIndex] || null;
   const result = activeItem?.response || null;
 
+  // Prescriptive next-step stage inside workspace (upload stage handled by DocumentPanel when docs === 0)
+  const stage =
+    documentsCount === 0
+      ? "upload"
+      : question.trim().length > 0 && (inputDirty || !result || loading)
+      ? "ask"
+      : result && !inputDirty && !error
+      ? "answer"
+      : "question";
+
   async function handleAsk(e) {
     e.preventDefault();
     setError("");
@@ -43,7 +54,9 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
       const data = await api.ask(question, selectedDocIds, token);
       setHistory((prev) => [{ question, response: data }, ...prev].slice(0, 8));
       setActiveIndex(0);
+      setInputDirty(false);
       setChunksOpen(true);
+      onAnswerReady?.();
     } catch (err) {
       if (err.status === 401) return onAuthExpired();
       setError(`HTTP ${err.status || 500} · ${err.message}`);
@@ -71,39 +84,53 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
   }
 
   return (
-    <div className="space-y-4">
-      {/* Question Input Card */}
-      <section className="glass-panel rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 className="text-sm font-semibold text-white">2. Ask Grounded Questions</h2>
-            <p className="text-[11px] text-slate-400">
-              English, Urdu & Arabic supported · Automatic Prompt Guard 2 + XML evidence fencing
-            </p>
-          </div>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full glass-subtle text-slate-300">
+    <div className="space-y-5">
+      {/* Grounded Query Composer */}
+      <section className="dl-card border-t-[3px] border-t-[#86BC25] p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="dl-label text-[#26890D]">
+            Grounded Q&A Engine · Config B · Prompt Guard 2
+          </span>
+          <span className="dl-label px-2.5 py-1 rounded-sm dl-tag-green">
             {selectedDocIds.length > 0
-              ? `Scope: ${selectedDocIds.length} selected`
+              ? `Scope: ${selectedDocIds.length} Selected`
               : `Scope: All (${documentsCount})`}
           </span>
         </div>
 
-        <form onSubmit={handleAsk} className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
+        <div>
+          <h2 className="text-2xl font-bold text-black">
+            2. Ask Grounded Questions
+          </h2>
+          <p className="text-sm text-[#53565A] mt-1">
+            Qdrant Cosine search (≥ 0.35), strict XML evidence fencing, and inline verified citations across English, Urdu & Arabic.
+          </p>
+        </div>
+
+        <form onSubmit={handleAsk} className="flex flex-col sm:flex-row gap-2.5">
+          <div className={`relative flex-1 dl-ring rounded-sm ${stage === "question" ? "dl-ring-active" : ""}`}>
             <input
               type="text"
               dir="auto"
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                setInputDirty(true);
+                setError("");
+              }}
               placeholder="Ask a question grounded in your uploaded documents..."
-              className="w-full px-4 py-2.5 pr-9 rounded-xl text-sm glass-input"
+              className="w-full px-4 py-2.5 pr-9 text-sm dl-input"
             />
             {question && (
               <button
                 type="button"
-                onClick={() => setQuestion("")}
+                onClick={() => {
+                  setQuestion("");
+                  setInputDirty(true);
+                  setError("");
+                }}
                 title="Clear input"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-200"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#53565A] hover:text-black"
               >
                 ✕
               </button>
@@ -112,20 +139,25 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 font-semibold text-sm shadow-lg shadow-cyan-500/20 disabled:opacity-50 transition"
+            className={`px-6 py-2.5 text-sm dl-btn-ask dl-btn-state dl-ring rounded-none ${stage === "ask" ? "dl-ring-active" : ""}`}
           >
-            {loading ? "Retrieving..." : "Ask"}
+            {loading ? "Retrieving..." : "Ask Question"}
           </button>
         </form>
 
-        <div className="flex flex-wrap gap-1.5 mt-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="dl-label text-[#53565A] mr-1">Samples:</span>
           {SAMPLE_PROMPTS.map((item) => (
             <button
               key={item.label}
               type="button"
-              onClick={() => setQuestion(item.text)}
+              onClick={() => {
+                setQuestion(item.text);
+                setInputDirty(true);
+                setError("");
+              }}
               title={item.text}
-              className="text-[11px] px-2.5 py-1 rounded-full glass-subtle text-slate-300 hover:text-cyan-200 hover:border-cyan-400/35 transition"
+              className="text-xs font-semibold px-2.5 py-1 dl-btn-outline dl-btn-state dl-ring"
             >
               {item.label}
             </button>
@@ -133,8 +165,25 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
         </div>
 
         {error && (
-          <div className="mt-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs">
+          <div className="p-3 rounded-sm dl-tag-red text-xs font-semibold">
             {error}
+          </div>
+        )}
+
+        {/* Executive KPI Summary Tiles when idle */}
+        {!result && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            {[
+              { value: String(documentsCount), label: "Indexed Docs" },
+              { value: selectedDocIds.length > 0 ? String(selectedDocIds.length) : "ALL", label: "Active Scope" },
+              { value: "≥ 0.35", label: "Cosine Gate" },
+              { value: "ACTIVE", label: "Guardrail Shield", accent: "text-[#046A38]" },
+            ].map((stat) => (
+              <div key={stat.label} className="dl-subcard dl-interactive dl-ring border-t-2 border-t-black p-3.5 space-y-1">
+                <p className={`text-xl font-bold tabular-nums ${stat.accent || "text-black"}`}>{stat.value}</p>
+                <p className="dl-label text-[#53565A]">{stat.label}</p>
+              </div>
+            ))}
           </div>
         )}
       </section>
@@ -142,17 +191,21 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
       {/* Session Query Switcher */}
       {history.length > 1 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <span className="text-[11px] text-slate-400 shrink-0 mr-1">History:</span>
+          <span className="dl-label text-[#53565A] shrink-0 mr-1">History:</span>
           {history.map((item, idx) => (
             <button
               key={`${item.response.request_id}-${idx}`}
               type="button"
-              onClick={() => { setActiveIndex(idx); setHighlightedChunkId(null); }}
+              onClick={() => {
+                setActiveIndex(idx);
+                setHighlightedChunkId(null);
+                setInputDirty(false);
+              }}
               title={item.question}
-              className={`text-[11px] px-2.5 py-1 rounded-full max-w-[180px] truncate transition border ${
+              className={`dl-ring dl-btn-state text-xs font-semibold px-2.5 py-1 rounded-none max-w-[190px] truncate ${
                 idx === activeIndex
-                  ? "bg-cyan-500/20 border-cyan-400/35 text-cyan-200"
-                  : "glass-subtle text-slate-400 hover:text-slate-200"
+                  ? "bg-black text-[#86BC25] border border-[#86BC25] dl-ring-active"
+                  : "dl-btn-outline"
               }`}
             >
               {item.question}
@@ -161,50 +214,55 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
         </div>
       )}
 
-      {/* Answer & Mandatory Retrieved Chunks Inspector */}
+      {/* Grounded Answer & Retrieved Chunks Inspector */}
       {result && (
-        <div className="space-y-4">
-          <article className="glass-panel rounded-2xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-white">Answer</span>
+        <div key={result.request_id} className="space-y-5 dl-enter">
+          <article className={`dl-card dl-ring rounded-sm p-6 space-y-4 ${stage === "answer" ? "dl-ring-active" : ""}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#e6e6e6]">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-lg font-bold text-black">Answer</h3>
                 {result.refused ? (
-                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    Refused · Not in Documents
+                  <span className="dl-label px-2.5 py-0.5 rounded-sm dl-tag-amber inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    Refused · Not in Docs
                   </span>
                 ) : (
-                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <span className="dl-label px-2.5 py-0.5 rounded-sm dl-tag-green dl-ring dl-ring-online inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full dl-online-dot" />
                     Grounded & Cited
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-400 tabular-nums">
-                <code className="px-2 py-0.5 rounded glass-subtle text-cyan-200">{result.model_used}</code>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#53565A] tabular-nums">
+                <code className="font-mono text-[11px] px-2 py-0.5 dl-subcard text-black">
+                  {result.model_used}
+                </code>
                 <span>{result.latency_ms} ms</span>
                 <span>· #{result.request_id}</span>
                 <button
                   type="button"
                   onClick={copyAnswer}
-                  className="px-2 py-0.5 rounded glass-subtle text-slate-300 hover:text-white transition"
+                  className="px-2.5 py-0.5 text-xs font-semibold dl-btn-outline dl-btn-state dl-ring"
                 >
                   {copied ? "Copied" : "Copy"}
                 </button>
               </div>
             </div>
 
-            <div dir="auto" className="text-sm text-slate-100 leading-relaxed whitespace-pre-wrap">
+            <div dir="auto" className="text-sm text-[#222222] leading-relaxed whitespace-pre-wrap">
               {renderFormattedAnswer(result.answer)}
             </div>
 
             {result.citations && result.citations.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-slate-400">Citations (click to inspect):</span>
+              <div className="pt-3 border-t border-[#e6e6e6] flex flex-wrap items-center gap-2">
+                <span className="dl-label text-[#53565A]">Citations (inspect):</span>
                 {result.citations.map((c) => (
                   <button
                     key={c.chunk_id}
                     type="button"
                     onClick={() => focusChunk(c.chunk_id)}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/30 transition"
+                    className="dl-ring dl-btn-state text-xs font-semibold px-2.5 py-1 rounded-none dl-tag-blue shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.04)]"
                   >
                     [{c.chunk_id}] {c.filename} · {c.page_or_section}
                   </button>
@@ -214,19 +272,23 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
           </article>
 
           {/* MANDATORY RETRIEVED CHUNKS PANEL (M2) */}
-          <section className="glass-panel rounded-2xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-sm font-semibold text-white">Retrieved Chunks Inspector</h3>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30 tabular-nums">
+          <section className="dl-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#e6e6e6]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="text-lg font-bold text-black">
+                  Retrieved Chunks Inspector
+                </h3>
+                <span className="dl-label px-2.5 py-1 rounded-sm dl-tag-green tabular-nums">
                   {result.chunk_count} chunks retrieved
                 </span>
-                <span className="text-[11px] text-slate-400 hidden sm:inline">Cosine ≥ 0.35</span>
+                <span className="font-mono text-[11px] text-[#53565A] hidden sm:inline">
+                  Cosine ≥ 0.35
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setChunksOpen((v) => !v)}
-                className="text-xs px-2.5 py-1 rounded-lg glass-subtle text-cyan-200 hover:border-cyan-400/40 transition"
+                className="dl-label px-3 py-1 dl-btn-outline dl-btn-state dl-ring"
               >
                 {chunksOpen ? "Collapse" : "Expand"}
               </button>
@@ -235,7 +297,7 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
             {chunksOpen && (
               <div className="space-y-3">
                 {result.retrieved_chunks.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic py-3">
+                  <p className="text-xs text-[#53565A] italic py-3">
                     0 chunks exceeded the Cosine similarity threshold (0.35).
                   </p>
                 ) : (
@@ -246,31 +308,32 @@ export default function ChatPanel({ token, selectedDocIds, documentsCount, onAut
                       <div
                         id={`retrieved-chunk-${chunk.chunk_id}`}
                         key={`${chunk.doc_id}-${chunk.chunk_position}`}
-                        className={`p-4 rounded-xl border transition ${
+                        className={`p-4 rounded-sm border dl-interactive dl-ring ${
                           isFocused
-                            ? "bg-cyan-500/10 border-cyan-400/60 shadow-[0_0_24px_rgba(34,211,238,0.18)]"
-                            : "glass-subtle"
+                            ? "bg-[#f3f9e8] border-[#86BC25] border-l-4 dl-cite-focus dl-ring-active"
+                            : "dl-subcard"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3 mb-2">
-                          <span className="text-xs font-medium text-slate-100 min-w-0 flex-1">
-                            <span className="text-cyan-300 font-semibold">[{chunk.chunk_id}]</span>{" "}
-                            {chunk.filename} · <span className="text-slate-300">{chunk.page_or_section}</span>{" "}
-                            <span className="text-slate-500">(pos #{chunk.chunk_position})</span>
+                        <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
+                          <span className="text-xs font-bold text-black min-w-0 flex-1">
+                            <span className="text-[#046A38] font-mono">[{chunk.chunk_id}]</span>{" "}
+                            {chunk.filename} ·{" "}
+                            <span className="font-semibold text-[#53565A]">{chunk.page_or_section}</span>{" "}
+                            <span className="text-gray-400 font-normal">(pos #{chunk.chunk_position})</span>
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="w-20 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
+                            <div className="w-20 h-1.5 bg-[#d0d0ce] overflow-hidden hidden sm:block">
                               <div
-                                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-400"
+                                className="h-full bg-[#86BC25]"
                                 style={{ width: `${pct.toFixed(0)}%` }}
                               />
                             </div>
-                            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 tabular-nums">
+                            <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-sm dl-tag-green tabular-nums">
                               Cosine: {chunk.score.toFixed(4)}
                             </span>
                           </div>
                         </div>
-                        <pre className="text-xs text-slate-300 whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
+                        <pre className="text-xs text-[#222222] whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
                           {chunk.text}
                         </pre>
                       </div>

@@ -24,21 +24,23 @@ export default function AuthCard({ onAuthenticated }) {
     }
   }
 
-  return (
-    <div className="max-w-md mx-auto mt-8 sm:mt-12 glass-panel rounded-2xl p-6 sm:p-7">
-      <div className="mb-5">
-        <span className="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25 mb-2">
-          Multi-Tenant JWT Workspace
-        </span>
-        <h2 className="text-xl font-semibold text-white">
-          {mode === "login" ? "Welcome back" : "Create workspace account"}
-        </h2>
-        <p className="text-xs text-slate-400 mt-1">
-          Argon2id credentials with isolated Neon Postgres & Qdrant vector partitions.
-        </p>
-      </div>
+  const emailReady = email.trim().length > 0;
+  const passReady = password.length >= (mode === "signup" ? 8 : 1);
+  const authStage = !emailReady ? "email" : !passReady ? "password" : "submit";
 
-      <div className="grid grid-cols-2 gap-1.5 mb-5 p-1 rounded-xl glass-subtle">
+  return (
+    <div className="max-w-md mx-auto mt-8 sm:mt-12 dl-card dl-enter border-t-[3px] border-t-[#86BC25] p-6 sm:p-8">
+      <p className="dl-label text-[#26890D] mb-1.5">
+        Multi-Tenant JWT Access · Argon2id
+      </p>
+      <h2 className="text-2xl font-bold text-black">
+        {mode === "login" ? "Sign in to Sam's. Enterprise iRAG" : "Create Sam's. iRAG account"}
+      </h2>
+      <p className="text-xs text-[#53565A] mt-1 mb-6">
+        Strict tenant isolation across Neon Postgres ownership and Qdrant vector partitions.
+      </p>
+
+      <div className="grid grid-cols-2 border-b border-[#d0d0ce] mb-6">
         {[
           { id: "login", label: "Sign In" },
           { id: "signup", label: "Create Account" },
@@ -46,11 +48,12 @@ export default function AuthCard({ onAuthenticated }) {
           <button
             key={tab.id}
             type="button"
+            data-active={mode === tab.id}
             onClick={() => { setMode(tab.id); setError(""); }}
-            className={`py-2 text-xs font-semibold rounded-lg transition ${
+            className={`dl-nav-tab dl-btn-state border border-transparent rounded-none py-2.5 text-xs font-bold ${
               mode === tab.id
-                ? "bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-white border border-cyan-400/30 shadow"
-                : "text-slate-400 hover:text-slate-200"
+                ? "text-black"
+                : "text-[#53565A]"
             }`}
           >
             {tab.label}
@@ -60,43 +63,49 @@ export default function AuthCard({ onAuthenticated }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="salman@novacloud.io"
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm glass-input"
-          />
+          <label className="block dl-label text-[#222222] mb-1.5">
+            Email Address *
+          </label>
+          <div className={`dl-ring rounded-sm ${authStage === "email" ? "dl-ring-active" : ""}`}>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="salman@sam-irag.io"
+              className="w-full px-3.5 py-2.5 text-sm dl-input"
+            />
+          </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-medium text-slate-300">
-              Password {mode === "signup" && <span className="text-slate-500">(min 8 chars)</span>}
+            <label className="dl-label text-[#222222]">
+              Password * {mode === "signup" && <span className="normal-case font-normal text-[#53565A]">(min 8 chars)</span>}
             </label>
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="text-[11px] text-cyan-300 hover:text-cyan-200"
+              className="dl-btn-state dl-ring text-xs font-semibold px-2 py-0.5 border border-transparent rounded-none text-[#007CB0]"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
-          <input
-            type={showPassword ? "text" : "password"}
-            required
-            minLength={mode === "signup" ? 8 : 1}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm glass-input"
-          />
+          <div className={`dl-ring rounded-sm ${authStage === "password" ? "dl-ring-active" : ""}`}>
+            <input
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={mode === "signup" ? 8 : 1}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-3.5 py-2.5 text-sm dl-input"
+            />
+          </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs">
+          <div className="p-3 rounded-sm dl-tag-red text-xs font-semibold">
             {error}
           </div>
         )}
@@ -104,9 +113,9 @@ export default function AuthCard({ onAuthenticated }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 font-semibold text-sm shadow-lg shadow-cyan-500/20 disabled:opacity-50 transition"
+          className={`w-full py-2.5 text-sm dl-btn-ask dl-btn-state dl-ring rounded-none ${authStage === "submit" ? "dl-ring-active" : ""}`}
         >
-          {loading ? "Authenticating..." : mode === "login" ? "Sign In to Console" : "Create Free Account"}
+          {loading ? "Authenticating..." : mode === "login" ? "Sign In to iRAG" : "Create Free Account"}
         </button>
       </form>
     </div>
