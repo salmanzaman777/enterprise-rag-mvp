@@ -18,7 +18,7 @@ export default function AuthCard({ onAuthenticated }) {
       const data = await fn(email, password);
       onAuthenticated(data);
     } catch (err) {
-      setError(`HTTP ${err.status || 400}: ${err.message}`);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -31,13 +31,13 @@ export default function AuthCard({ onAuthenticated }) {
   return (
     <div className="max-w-md mx-auto mt-8 sm:mt-12 dl-card dl-enter border-t-[3px] border-t-[#86BC25] p-6 sm:p-8">
       <p className="dl-label text-[#26890D] mb-1.5">
-        Multi-Tenant JWT Access · Argon2id
+        Private Workspace Access
       </p>
       <h2 className="text-2xl font-bold text-black">
-        {mode === "login" ? "Sign in to Sam's. Enterprise iRAG" : "Create Sam's. iRAG account"}
+        {mode === "login" ? "Sign in to Sam's. Knowledge Hub" : "Create your workspace account"}
       </h2>
       <p className="text-xs text-[#53565A] mt-1 mb-6">
-        Strict tenant isolation across Neon Postgres ownership and Qdrant vector partitions.
+        Your uploaded files and questions stay strictly private to your account.
       </p>
 
       <div className="grid grid-cols-2 border-b border-[#d0d0ce] mb-6">
@@ -72,7 +72,7 @@ export default function AuthCard({ onAuthenticated }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="salman@sam-irag.io"
+              placeholder="name@company.com"
               className="w-full px-3.5 py-2.5 text-sm dl-input"
             />
           </div>
@@ -81,7 +81,7 @@ export default function AuthCard({ onAuthenticated }) {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="dl-label text-[#222222]">
-              Password * {mode === "signup" && <span className="normal-case font-normal text-[#53565A]">(min 8 chars)</span>}
+              Password * {mode === "signup" && <span className="normal-case font-normal text-[#53565A]">(at least 8 characters)</span>}
             </label>
             <button
               type="button"
@@ -115,7 +115,13 @@ export default function AuthCard({ onAuthenticated }) {
           disabled={loading}
           className={`w-full py-2.5 text-sm dl-btn-ask dl-btn-state dl-ring rounded-none ${authStage === "submit" ? "dl-ring-active" : ""}`}
         >
-          {loading ? "Authenticating..." : mode === "login" ? "Sign In to iRAG" : "Create Free Account"}
+          {loading
+            ? mode === "login"
+              ? "Signing in..."
+              : "Creating account..."
+            : mode === "login"
+            ? "Sign In"
+            : "Create Account"}
         </button>
       </form>
     </div>

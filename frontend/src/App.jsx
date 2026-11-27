@@ -6,10 +6,15 @@ import ChatPanel from "./components/ChatPanel";
 
 const HEALTH_MAP = {
   online: { dot: "dl-online-dot", label: "System Online", style: "text-white dl-ring dl-ring-online border-transparent" },
-  degraded: { dot: "bg-amber-400 animate-pulse", label: "Degraded", style: "text-amber-300 border-amber-400/50 dl-ring" },
+  degraded: { dot: "bg-amber-400 animate-pulse", label: "Limited Service", style: "text-amber-300 border-amber-400/50 dl-ring" },
   waking: { dot: "bg-[#0D8390] animate-pulse", label: "Connecting", style: "text-gray-200 border-gray-600 dl-ring" },
   offline: { dot: "bg-red-500", label: "Offline", style: "text-red-300 border-red-500/60 dl-ring" },
 };
+
+const NAV_TABS = [
+  { id: "workspace", label: "Workspace" },
+  { id: "telemetry", label: "Usage & Health" },
+];
 
 export default function App() {
   const [auth, setAuth] = useState(() => {
@@ -101,32 +106,32 @@ export default function App() {
                 Sam's<span className="inline-block text-[#86BC25] transition duration-200 group-hover:scale-125 group-hover:drop-shadow-[0_0_8px_#00A3E0]">.</span>
               </span>
               <span className="hidden sm:inline text-xs text-gray-400 border-l border-gray-700 pl-2.5">
-                Enterprise iRAG
+                Enterprise Knowledge Assistant
               </span>
             </div>
 
             {auth && (
               <nav className="flex items-center h-14 gap-3">
-                {["workspace", "telemetry"].map((tab) => {
-                  const highlightTab = tab === "telemetry" && telemetryPrompted && view !== "telemetry";
+                {NAV_TABS.map((tab) => {
+                  const highlightTab = tab.id === "telemetry" && telemetryPrompted && view !== "telemetry";
                   return (
                     <button
-                      key={tab}
+                      key={tab.id}
                       type="button"
-                      data-active={view === tab}
+                      data-active={view === tab.id}
                       onClick={() => {
-                        setView(tab);
-                        if (tab === "telemetry") setTelemetryPrompted(false);
+                        setView(tab.id);
+                        if (tab.id === "telemetry") setTelemetryPrompted(false);
                       }}
-                      className={`dl-nav-tab dl-ring bg-transparent border border-transparent text-xs font-semibold capitalize px-2.5 py-1.5 rounded-none hover:-translate-y-[0.5px] hover:text-white active:scale-[0.99] focus-visible:outline-none transition ${
+                      className={`dl-nav-tab dl-ring bg-transparent border border-transparent text-xs font-semibold px-2.5 py-1.5 rounded-none hover:-translate-y-[0.5px] hover:text-white active:scale-[0.99] focus-visible:outline-none transition ${
                         highlightTab ? "dl-ring-active text-white" : ""
                       } ${
-                        view === tab
+                        view === tab.id
                           ? "text-white"
                           : "text-gray-300"
                       }`}
                     >
-                      {tab}
+                      {tab.label}
                     </button>
                   );
                 })}
@@ -138,7 +143,7 @@ export default function App() {
             <button
               type="button"
               onClick={checkHealth}
-              title={`DB: ${healthInfo.database || "-"} | Vector: ${healthInfo.vector_db || "-"} (click to refresh)`}
+              title="Service connection status (click to refresh)"
               className={`bg-transparent flex items-center gap-2 px-2.5 py-1 text-xs font-semibold border rounded-none hover:-translate-y-[0.5px] active:scale-[0.99] focus-visible:outline-none transition ${badge.style}`}
             >
               <span className={`w-2 h-2 rounded-full ${badge.dot}`} />
@@ -151,7 +156,7 @@ export default function App() {
               rel="noreferrer"
               className="hidden sm:inline-block dl-ring bg-transparent text-xs font-semibold px-2.5 py-1 border border-gray-700 text-gray-200 hover:text-white hover:-translate-y-[0.5px] active:scale-[0.99] focus-visible:outline-none rounded-none transition"
             >
-              Swagger /docs ↗
+              System Guide ↗
             </a>
 
             {auth && (
@@ -174,16 +179,14 @@ export default function App() {
       <div className="px-4 sm:px-6 pt-3 max-w-7xl w-full mx-auto space-y-2">
         {healthInfo.status === "offline" && (
           <div className="px-4 py-2 dl-tag-red rounded-sm text-xs flex items-center justify-between">
-            <span>Backend unreachable at {api.baseUrl}. Start FastAPI locally or verify service status.</span>
+            <span>Unable to connect to the assistant service right now. Please try again in a moment.</span>
             <button type="button" onClick={checkHealth} className="underline font-bold">Retry</button>
           </div>
         )}
         {showNotice && (
           <div className="px-4 py-2 dl-card border-l-4 border-l-[#86BC25] text-xs text-[#53565A] flex items-center justify-between gap-3">
             <span>
-              <strong className="text-black">Governance Notice:</strong> Cloud free-tier active — avoid sensitive PII or set{" "}
-              <code className="font-mono text-[11px] px-1 py-0.5 bg-[#f4f4f4] text-[#046A38]">USE_OLLAMA=true</code> in{" "}
-              <code className="font-mono text-[11px] px-1 py-0.5 bg-[#f4f4f4] text-[#046A38]">.env</code> for local inference.
+              <strong className="text-black">Privacy Notice:</strong> Please avoid uploading confidential personal or regulated customer information.
             </span>
             <button type="button" onClick={() => setShowNotice(false)} className="text-gray-400 hover:text-black">
               ✕
@@ -201,12 +204,12 @@ export default function App() {
             <section className="dl-card border-t-[3px] border-t-[#86BC25] p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="dl-label text-[#26890D]">Live Observability · Telemetry</p>
+                  <p className="dl-label text-[#26890D]">Platform Overview · Usage & Health</p>
                   <h2 className="text-2xl font-bold text-black mt-1">
-                    Service Health & Latency Baseline
+                    Workspace Activity & Availability
                   </h2>
                   <p className="text-sm text-[#53565A] mt-0.5">
-                    Rolling latency, token accounting, and readiness across Neon Postgres, Qdrant, and Groq/Gemini.
+                    Live response speed, activity summary, and readiness across all workspace services.
                   </p>
                 </div>
                 <button
@@ -214,16 +217,24 @@ export default function App() {
                   onClick={() => { checkHealth(); loadMetrics(); }}
                   className="dl-btn-outline dl-btn-state dl-ring px-4 py-2 text-xs font-bold"
                 >
-                  ↻ Refresh Metrics
+                  ↻ Refresh Status
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: "Total Requests", value: metrics?.total_requests ?? 0, sub: `Error rate ${(errRate * 100).toFixed(1)}%` },
-                  { label: "Latency (p50 / p95)", value: `${metrics?.latency_p50_ms ?? 0} / ${metrics?.latency_p95_ms ?? 0} ms`, sub: "SLA Target < 2000 ms" },
-                  { label: "Tokens (In / Out)", value: `${metrics?.total_input_tokens ?? 0} / ${metrics?.total_output_tokens ?? 0}`, sub: healthInfo.llm_mode || "Dual-LLM Gateway" },
-                  { label: "Cloud Cost (MTD)", value: `$${(metrics?.estimated_cost_usd ?? 0).toFixed(2)}`, sub: "Zero-Cost Architecture", accent: "text-[#046A38]" },
+                  { label: "Questions & Actions", value: metrics?.total_requests ?? 0, sub: `${(errRate * 100).toFixed(1)}% failed` },
+                  {
+                    label: "Typical / Peak Speed",
+                    value: `${((metrics?.latency_p50_ms ?? 0) / 1000).toFixed(2)}s / ${((metrics?.latency_p95_ms ?? 0) / 1000).toFixed(2)}s`,
+                    sub: "Target under 2.0 seconds",
+                  },
+                  {
+                    label: "Data Processed",
+                    value: `${((metrics?.total_input_tokens ?? 0) + (metrics?.total_output_tokens ?? 0)).toLocaleString()} units`,
+                    sub: "Total text reviewed & drafted",
+                  },
+                  { label: "Monthly Plan Cost", value: `$${(metrics?.estimated_cost_usd ?? 0).toFixed(2)}`, sub: "Included Complimentary Plan", accent: "text-[#046A38]" },
                 ].map((card) => (
                   <div key={card.label} className="dl-subcard dl-interactive dl-ring border-t-2 border-t-black p-4 space-y-1">
                     <p className={`text-2xl font-bold tabular-nums ${card.accent || "text-black"}`}>{card.value}</p>
@@ -236,22 +247,22 @@ export default function App() {
 
             <section className="dl-card p-6 overflow-x-auto">
               <h3 className="text-lg font-bold text-black mb-4">
-                Runtime Component Baseline
+                Service Availability
               </h3>
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b-2 border-black dl-label text-[#53565A]">
-                    <th className="py-2.5 pr-4">Layer</th>
-                    <th className="py-2.5 pr-4">Configured Service</th>
+                    <th className="py-2.5 pr-4">Capability</th>
+                    <th className="py-2.5 pr-4">Description</th>
                     <th className="py-2.5">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e6e6e6]">
                   {[
-                    { layer: "Relational Store", detail: healthInfo.database || "Neon Serverless Postgres", ok: Boolean(healthInfo.database) && healthInfo.status === "online" },
-                    { layer: "Vector Store", detail: healthInfo.vector_db || "Qdrant Cloud HNSW Cosine (768d)", ok: Boolean(healthInfo.vector_db) && healthInfo.status === "online" },
-                    { layer: "Generation Gateway", detail: healthInfo.llm_mode || "Groq openai/gpt-oss-120b + Gemini Failover", ok: healthInfo.status === "online" },
-                    { layer: "Error Gate", detail: `${metrics?.error_count ?? 0} recorded errors across session`, ok: errRate < 0.05 },
+                    { layer: "Account & Document Vault", detail: "Private user accounts and uploaded document records", ok: Boolean(healthInfo.database) && healthInfo.status === "online" },
+                    { layer: "Smart Document Search", detail: "Automated document reading and passage matching", ok: Boolean(healthInfo.vector_db) && healthInfo.status === "online" },
+                    { layer: "AI Answer Assistant", detail: "Automated answer drafting with automatic backup failover", ok: healthInfo.status === "online" },
+                    { layer: "Session Reliability", detail: `${metrics?.error_count ?? 0} recorded issue(s) across session`, ok: errRate < 0.05 },
                   ].map((row) => (
                     <tr key={row.layer}>
                       <td className="py-3 pr-4 font-bold text-black">{row.layer}</td>

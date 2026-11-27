@@ -9,6 +9,14 @@ const TYPE_STYLES = {
   txt: "bg-[#f4f4f4] text-[#53565A] border border-[#d0d0ce]",
 };
 
+const TYPE_LABELS = {
+  pdf: "PDF",
+  docx: "Word",
+  pptx: "PowerPoint",
+  md: "Notes",
+  txt: "Text",
+};
+
 export default function DocumentPanel({
   token,
   documents,
@@ -33,16 +41,16 @@ export default function DocumentPanel({
       const res = await api.uploadDocument(file, token);
       const warnNote =
         res.warnings && res.warnings.length > 0
-          ? ` Guardrail: ${res.warnings.join(" ")}`
+          ? ` Safety notice: ${res.warnings.join(" ")}`
           : "";
       setStatusMsg({
         type: res.warnings?.length ? "warn" : "success",
-        text: `HTTP 201 · Indexed '${res.filename}' (${res.chunk_count} chunks).${warnNote}`,
+        text: `Added '${res.filename}' (${res.chunk_count} searchable sections).${warnNote}`,
       });
       await onRefresh();
     } catch (err) {
       if (err.status === 401) return onAuthExpired();
-      setStatusMsg({ type: "error", text: `HTTP ${err.status || 400} · ${err.message}` });
+      setStatusMsg({ type: "error", text: err.message });
     } finally {
       setUploading(false);
     }
@@ -55,12 +63,12 @@ export default function DocumentPanel({
       await api.deleteDocument(docId, token);
       setStatusMsg({
         type: "success",
-        text: `HTTP 204 · Deleted '${filename}' and purged Qdrant vectors.`,
+        text: `Removed '${filename}' permanently from your workspace.`,
       });
       await onRefresh();
     } catch (err) {
       if (err.status === 401) return onAuthExpired();
-      setStatusMsg({ type: "error", text: `HTTP ${err.status || 500} · ${err.message}` });
+      setStatusMsg({ type: "error", text: err.message });
     } finally {
       setDeletingId(null);
     }
@@ -74,13 +82,13 @@ export default function DocumentPanel({
     <section className="dl-card border-t-[3px] border-t-black p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#e6e6e6]">
         <div>
-          <p className="dl-label text-[#53565A]">Document Repository</p>
+          <p className="dl-label text-[#53565A]">Company Library</p>
           <h2 className="text-base font-bold text-black mt-0.5">
-            1. Knowledge Base
+            1. Upload Documents
           </h2>
         </div>
         <span className="dl-label px-2 py-1 rounded-sm dl-tag-green tabular-nums">
-          {documents.length} {documents.length === 1 ? "doc" : "docs"}
+          {documents.length} {documents.length === 1 ? "file" : "files"}
         </span>
       </div>
 
@@ -123,10 +131,10 @@ export default function DocumentPanel({
           )}
         </div>
         <p className="text-xs font-bold text-black">
-          {uploading ? "Parsing, Chunking & Embedding..." : "Drop document or click to upload"}
+          {uploading ? "Reading & preparing document..." : "Drop document or click to upload"}
         </p>
         <p className="text-[11px] text-[#53565A] mt-0.5">
-          PDF · DOCX · PPTX · MD · TXT · Max 15 MB
+          PDF · Word · PowerPoint · Notes & Text · Up to 15 MB
         </p>
       </div>
 
@@ -155,7 +163,7 @@ export default function DocumentPanel({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter uploaded files..."
+                placeholder="Search uploaded files..."
                 className="w-full px-3 py-1.5 text-xs dl-input"
               />
             </div>
@@ -171,8 +179,8 @@ export default function DocumentPanel({
           </div>
           <p className="text-[11px] text-[#53565A]">
             {selectedDocIds.length > 0
-              ? `Scoping Q&A to ${selectedDocIds.length} checked document(s).`
-              : "Check documents to restrict search scope."}
+              ? `Answers will focus on the ${selectedDocIds.length} selected file(s).`
+              : "Select files below to narrow where answers come from."}
           </p>
         </div>
       )}
@@ -181,7 +189,7 @@ export default function DocumentPanel({
       <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
         {documents.length === 0 ? (
           <p className="text-xs text-[#53565A] italic py-6 text-center dl-subcard">
-            No documents indexed yet. Upload files above to begin.
+            No documents uploaded yet. Add files above to get started.
           </p>
         ) : filteredDocs.length === 0 ? (
           <p className="text-xs text-[#53565A] py-4 text-center">No files match "{query}".</p>
@@ -209,11 +217,11 @@ export default function DocumentPanel({
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-[10px] uppercase text-[#53565A]">
-                          #{String(idx + 1).padStart(2, "0")} · {doc.chunk_count} chunks · {(doc.file_size_bytes / 1024).toFixed(1)} KB
+                          #{String(idx + 1).padStart(2, "0")} · {doc.chunk_count} sections · {(doc.file_size_bytes / 1024).toFixed(1)} KB
                         </span>
                         {checked && (
                           <span className="dl-label px-1.5 py-0.2 bg-[#86BC25] text-black rounded-sm">
-                            Scoped
+                            Selected
                           </span>
                         )}
                       </div>
@@ -221,7 +229,7 @@ export default function DocumentPanel({
                         {doc.filename}
                       </p>
                       <span className={`inline-block dl-label px-1.5 py-0.2 rounded-sm ${extStyle}`}>
-                        {doc.file_type}
+                        {TYPE_LABELS[doc.file_type] || doc.file_type}
                       </span>
                     </div>
                   </label>

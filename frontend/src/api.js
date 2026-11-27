@@ -1,5 +1,30 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
+function formatFriendlyError(status, detail) {
+  const raw = Array.isArray(detail)
+    ? detail.map((d) => d?.msg).filter(Boolean).join(" ")
+    : typeof detail === "string"
+    ? detail
+    : "";
+
+  if (/prompt injection|jailbreak|prompt guard 2|instruction override/i.test(raw)) {
+    return "For security reasons, this request could not be processed. Please ask a question about your documents.";
+  }
+  if (/off-topic/i.test(raw)) {
+    return "I can only answer questions related to your uploaded business documents.";
+  }
+  if (status === 415) {
+    return "Unsupported file format. Please upload PDF, Word, PowerPoint, Markdown, or Text files.";
+  }
+  if (status === 429) {
+    return "The assistant is receiving high volume right now. Please wait a few seconds and try again.";
+  }
+  if (status >= 500) {
+    return "The service is temporarily unavailable. Please try again in a moment.";
+  }
+  return raw || "Unable to complete your request. Please try again.";
+}
+
 async function request(path, options = {}, token = null) {
   const headers = { ...(options.headers || {}) };
   if (token) {
@@ -19,7 +44,7 @@ async function request(path, options = {}, token = null) {
   }
 
   if (!resp.ok) {
-    const err = new Error(data?.detail || `HTTP ${resp.status} Error`);
+    const err = new Error(formatFriendlyError(resp.status, data?.detail));
     err.status = resp.status;
     throw err;
   }
