@@ -4,10 +4,11 @@ A 100% code-based, **$0.00/month** enterprise RAG service built with **FastAPI**
 
 ---
 
-## Live Deployment URLs (Update After Render & Vercel Deploy)
-- **Frontend App (Vercel):** `https://<your-vercel-app>.vercel.app`
-- **Backend REST API (Render):** `https://<your-render-service>.onrender.com`
-- **Swagger OpenAPI Docs:** `https://<your-render-service>.onrender.com/docs`
+## Live Production Deployment (Bonus B8 — Verified Live)
+- **Web Application (Business Portal):** https://enterprise-rag-mvp.vercel.app
+- **REST API Base URL:** https://enterprise-rag-mvp.vercel.app
+- **Swagger OpenAPI Docs:** https://enterprise-rag-mvp.vercel.app/docs
+- **Health Check Endpoint:** https://enterprise-rag-mvp.vercel.app/health
 
 ---
 
@@ -38,8 +39,10 @@ enterprise-rag-mvp/
 │   ├── requirements.txt       # Minimal production runtime deps (<220 MB RAM)
 │   ├── requirements-dev.txt   # Local dev/eval/notebook deps
 │   └── Dockerfile
-├── frontend/                  # React + Vite + Tailwind SPA with Retrieved Chunks Panel
+├── frontend/                  # React + Vite + Tailwind Business UI
+├── vercel.json                # Multi-service Vercel deployment (Frontend + FastAPI)
 └── docs/
+    ├── ARCHITECTURE_BLOCK_DIAGRAM.pdf  # Single-page TOGAF system architecture & flow
     ├── DESIGN.md              # 8 mandatory architectural decisions & API contract
     ├── EVAL.md                # Golden set results, Config A vs B, failure analysis
     ├── API_KEYS_ZERO_COST_SETUP.md
