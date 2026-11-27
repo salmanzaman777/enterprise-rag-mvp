@@ -59,6 +59,7 @@ class NeonPostgresStore:
             min_size=1,
             max_size=5,
             timeout=15.0,
+            max_inactive_connection_lifetime=240.0,
             ssl="require" if use_ssl else None,
         )
         async with self._pool.acquire() as conn:

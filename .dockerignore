@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+frontend/node_modules
+frontend/dist
+backend/.pytest_cache
+backend/evals
+backend/notebooks
+backend/tests
+**/__pycache__
+*.py[cod]
+docs
+conversation_memory.md
+SERVER_COMMANDS.md

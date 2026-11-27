@@ -3,12 +3,15 @@
 import asyncio
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 import time
 import uuid
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.auth import create_access_token, get_current_user, hash_password, verify_password
 from app.config import Settings, get_settings
@@ -117,6 +120,7 @@ def create_app(
         lifespan=lifespan,
     )
 
+    app.add_middleware(GZipMiddleware, minimum_size=500)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
@@ -409,6 +413,13 @@ def create_app(
             latency_ms=latency,
             request_id=req_id,
         )
+
+    # Serve built React portal from the same origin in container/production deployments
+    app_root = Path(__file__).resolve()
+    for static_dir in (app_root.parents[1] / "frontend_dist", app_root.parents[2] / "frontend" / "dist"):
+        if (static_dir / "index.html").is_file():
+            app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
+            break
 
     return app
 
