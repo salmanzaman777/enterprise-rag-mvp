@@ -41,6 +41,7 @@ enterprise-rag-mvp/
 │   ├── .python-version        # Pinned Python 3.12 runtime for Vercel
 │   └── Dockerfile             # Optional backend-only container build
 ├── frontend/                  # React + Vite + Tailwind Business UI
+├── dev.py                     # Single-command launcher for backend + frontend dev servers
 ├── Dockerfile                 # Optional unified multi-stage Docker container
 ├── vercel.json                # Multi-service Vercel deployment (Frontend + FastAPI)
 └── docs/
@@ -62,22 +63,33 @@ Follow [docs/API_KEYS_ZERO_COST_SETUP.md](docs/API_KEYS_ZERO_COST_SETUP.md) (~10
 cp .env.example .env
 ```
 
-### 2. Run Backend Locally
+### 2. Install Dependencies
 ```bash
-cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+cd backend && pip install -r requirements.txt
+cd ../frontend && cp .env.example .env && npm install
 ```
-Open Swagger UI at **http://127.0.0.1:8000/docs**
 
-### 3. Run Frontend Locally
+### 3. Run Both Servers (One Command)
+From the project root:
 ```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
+python dev.py
 ```
-Open UI at **http://localhost:5173**
+- **Frontend UI:** http://localhost:5173
+- **Swagger API Docs:** http://127.0.0.1:8000/docs
+- **Stop both:** Press `Ctrl+C`
+
+<details>
+<summary>Or run backend and frontend separately</summary>
+
+```bash
+# Backend
+cd backend && uvicorn app.main:app --reload --port 8000
+
+# Frontend
+cd frontend && npm run dev
+```
+
+</details>
 
 ---
 
