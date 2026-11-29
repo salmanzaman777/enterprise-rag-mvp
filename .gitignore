@@ -20,9 +20,14 @@ frontend/dist/
 frontend/.vite/
 public/
 npm-debug.log*
-# Local conversation and server command docs (not for repo)
+# Local conversation, media, and support docs (not for repo)
 conversation_memory.md
 SERVER_COMMANDS.md
+Supporting Documents/
+*.mp4
+*.sqlite
+*.db
+htmlcov/
 
 # Jupyter
 .ipynb_checkpoints/
