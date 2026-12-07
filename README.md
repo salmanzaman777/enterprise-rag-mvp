@@ -1,6 +1,6 @@
 # Zero-Cost Production RAG Service (`enterprise-rag-mvp`)
 
-A 100% code-based, **$0.00/month (zero credit card)** enterprise RAG service built with **FastAPI**, **React + Vite + Tailwind**, **Google `gemini-embedding-001`**, **Qdrant Cloud Free**, **Neon Serverless Postgres**, **Groq (`openai/gpt-oss-120b`) + Gemini 2.5 Flash failover**, **Llama Prompt Guard 2**, and **Langfuse Cloud Free** — deployed as a unified multi-service app on **Vercel**.
+A 100% code-based, **$0.00/month (zero credit card)** enterprise RAG service built with **FastAPI**, **React + Vite + Tailwind**, **Google `gemini-embedding-001`**, **Qdrant Cloud Free**, **Neon Serverless Postgres**, **Groq (`openai/gpt-oss-120b`) + Gemini 2.5 Flash failover**, **Tavily Agentic Web Search**, **Llama Prompt Guard 2**, and **Langfuse Cloud Free** — deployed as a unified multi-service app on **Vercel**.
 
 ---
 
@@ -27,13 +27,14 @@ enterprise-rag-mvp/
 │   │   │   ├── parsers.py     # PDF, DOCX (incl. tables), PPTX (incl. notes), MD, TXT
 │   │   │   └── chunker.py     # Config A (fixed 500-char) & Config B (structure-aware 512-tok)
 │   │   ├── retrieval.py       # Gemini embeddings + L2 norm + Qdrant HNSW Cosine search
-│   │   ├── generation.py      # AsyncOpenAI dual-LLM gateway (Groq -> Gemini failover / Ollama)
+│   │   ├── web_search.py      # Tavily agentic web_search tool (httpx, zero extra deps)
+│   │   ├── generation.py      # AsyncOpenAI agentic tool-calling loop + dual-LLM failover
 │   │   ├── observability.py   # Langfuse tracing + rolling p50/p95 & token metrics
 │   │   └── main.py            # Thin FastAPI routes (zero business logic)
 │   ├── evals/
 │   │   ├── corpus/            # 5 enterprise docs (PDF, DOCX, PPTX, MD, TXT)
-│   │   ├── golden_set.json    # 35 labelled Qs (Direct, Multi, Unanswerable, Urdu/Arabic, Adversarial)
-│   │   └── run_eval.py        # 1-command A/B evaluation & docs/EVAL.md updater
+│   │   ├── golden_set.json    # 47 labelled Qs (35 RAG + 12 Agentic Web Search routing)
+│   │   └── run_eval.py        # 1-command A/B + agentic routing eval & docs/EVAL.md updater
 │   ├── notebooks/             # Stage-1 executed Jupyter verification notebook
 │   ├── tests/                 # Stage-2 pytest unit & end-to-end API suite
 │   ├── requirements.txt       # Minimal production runtime deps (<220 MB RAM)
@@ -109,9 +110,12 @@ pip install -r requirements-dev.txt
 pytest -v
 ```
 
-### Reproducible 35-Question Evaluation (A/B Comparison)
+### Reproducible 47-Question Evaluation (A/B + Agentic Web Search)
 ```bash
 cd backend
-python -m evals.run_eval            # Full live API run (updates evals/results.json & docs/EVAL.md)
-python -m evals.run_eval --offline  # Deterministic offline smoke check
+python -m evals.run_eval              # Full 47-Q live API run (updates results.json & docs/EVAL.md)
+python -m evals.run_eval --agent-only # Live 12-Q agentic web-search routing run only
+python -m evals.run_eval --offline    # Deterministic offline smoke check
 ```
+
+> **Agentic Web Search (`feature/web-search-agent`):** Add `TAVILY_API_KEY=tvly-...` (free 1,000 credits/mo at [app.tavily.com](https://app.tavily.com)) to `.env`. The LLM decides via OpenAI tool calling (`web_search`) whether to answer from uploaded documents (`citations`), search the web (`web_sources` shown separately next to retrieved chunks), or refuse when neither can answer.

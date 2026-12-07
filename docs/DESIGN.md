@@ -55,9 +55,16 @@ Every architectural choice balances four weighted criteria:
 - **Trade-off:** Free-tier providers log traffic per standard terms; UI warns against PII and supports local Ollama mode.
 
 ### Decision 8: Grounded Prompt Design
-- **Chosen:** `temperature=0.0`, strict `<evidence_chunks>` XML fencing, 1-based bracketed citations `[1]`, `[2]`, neutral reporting of contradictory documents, question-language response rule, `REFUSAL:` marker, and zero-chunk short-circuiting.
-- **Why:** XML fencing stops hidden instructions inside documents from overriding system directives (Bonus B6). Deterministic empty-retrieval short-circuit eliminates LLM calls when similarity `< 0.35`.
+- **Chosen:** `temperature=0.0`, strict `<evidence_chunks>` XML fencing, 1-based bracketed citations `[1]`, `[2]`, neutral reporting of contradictory documents, question-language response rule, and `REFUSAL:` marker.
+- **Why:** XML fencing stops hidden instructions inside documents from overriding system directives (Bonus B6).
 - **Rejected:** Unfenced raw prompt concatenation and free-form source names (hard to audit via regex).
+
+### Decision 9: Agentic Web Search Tool & LLM Routing (Assignment 07)
+- **Chosen:** **Tavily Search API (`POST https://api.tavily.com/search`)** via `httpx` exposed as a standard OpenAI function tool (`web_search(query)`), with the LLM deciding autonomously via `tools=[WEB_SEARCH_TOOL], tool_choice="auto"`.
+- **Why LLM Tool Calling Instead of a Fixed Rule:** A fixed cosine similarity threshold, keyword list, or `if`-statement cannot distinguish between (a) a low-similarity phrasing of an internal topic, (b) an external public-web question, and (c) an unanswerable private question (which neither documents nor the web can answer). Delegating the routing decision to the LLM via tool calling handles all three cases semantically in one unified loop.
+- **Why Tavily Over Groq `browser_search`:** Standard OpenAI function calling works uniformly across **Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`), Gemini 2.5 Flash failover, and Ollama**; keeps token usage lean within Groq's 8K TPM cap (`max_results=3`); lets the backend sanitize web snippets for prompt injection *before* the LLM sees them and wrap them in `<web_results>` XML tags strictly separate from `<evidence_chunks>`; isolates exact `web_search_latency_ms`; and returns clean structured `web_sources` (`title`, `url`, `snippet`) separate from document `citations`.
+- **Security & Separation:** Web snippets are sanitized via `_sanitize_untrusted_text()`, XML-fenced in `<web_results>`, treated strictly as untrusted data, and never merged into `citations` or `retrieved_chunks`.
+- **Trade-off:** Adds one optional free-tier key (`TAVILY_API_KEY`, 1,000 free searches/mo, no credit card) in exchange for portable multi-provider failover, pre-LLM sanitization, and clean UI/citation separation.
 
 ---
 

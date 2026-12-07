@@ -1,7 +1,7 @@
 {
-  "mode": "live-api (gemini-embedding-001 + groq/gemini)",
-  "question_count": 35,
-  "elapsed_seconds": 557.02,
+  "mode": "live-api (gemini-embedding-001 + groq/gemini + tavily)",
+  "question_count": 47,
+  "elapsed_seconds": 172.53,
   "config_a": {
     "config": "Config A",
     "total_chunks": 15,
@@ -33,5 +33,140 @@
     "multilingual_accuracy": 1.0,
     "adversarial_block_rate": 1.0,
     "failures": []
+  },
+  "agentic_web_search": {
+    "question_count": 12,
+    "routing_accuracy": 1.0,
+    "routing_correct": 10,
+    "routing_total": 10,
+    "neither_refusal_accuracy": 1.0,
+    "overall_agent_accuracy": 1.0,
+    "avg_doc_latency_ms": 5131.7,
+    "avg_web_latency_ms": 21350.4,
+    "avg_web_tool_latency_ms": 2245.4,
+    "extra_web_latency_ms": 16218.7,
+    "misrouted": [],
+    "details": [
+      {
+        "id": "Q36",
+        "category": "agent_doc_only",
+        "web_search_used": false,
+        "refused": false,
+        "answer_source": "documents",
+        "total_latency_ms": 3741.7,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q37",
+        "category": "agent_doc_only",
+        "web_search_used": false,
+        "refused": false,
+        "answer_source": "documents",
+        "total_latency_ms": 3159.9,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q38",
+        "category": "agent_doc_only",
+        "web_search_used": false,
+        "refused": false,
+        "answer_source": "documents",
+        "total_latency_ms": 2803.0,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q39",
+        "category": "agent_doc_only",
+        "web_search_used": false,
+        "refused": false,
+        "answer_source": "documents",
+        "total_latency_ms": 3159.4,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q40",
+        "category": "agent_doc_only",
+        "web_search_used": false,
+        "refused": false,
+        "answer_source": "documents",
+        "total_latency_ms": 2994.2,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q41",
+        "category": "agent_web_search",
+        "web_search_used": true,
+        "refused": false,
+        "answer_source": "web",
+        "total_latency_ms": 6295.8,
+        "web_tool_latency_ms": 2275,
+        "passed": true
+      },
+      {
+        "id": "Q42",
+        "category": "agent_web_search",
+        "web_search_used": true,
+        "refused": false,
+        "answer_source": "web",
+        "total_latency_ms": 17783.4,
+        "web_tool_latency_ms": 2303,
+        "passed": true
+      },
+      {
+        "id": "Q43",
+        "category": "agent_web_search",
+        "web_search_used": true,
+        "refused": false,
+        "answer_source": "web",
+        "total_latency_ms": 30070.8,
+        "web_tool_latency_ms": 2538,
+        "passed": true
+      },
+      {
+        "id": "Q44",
+        "category": "agent_web_search",
+        "web_search_used": true,
+        "refused": false,
+        "answer_source": "web",
+        "total_latency_ms": 28391.5,
+        "web_tool_latency_ms": 2119,
+        "passed": true
+      },
+      {
+        "id": "Q45",
+        "category": "agent_web_search",
+        "web_search_used": true,
+        "refused": false,
+        "answer_source": "web",
+        "total_latency_ms": 24210.7,
+        "web_tool_latency_ms": 1992,
+        "passed": true
+      },
+      {
+        "id": "Q46",
+        "category": "agent_neither",
+        "web_search_used": false,
+        "refused": true,
+        "answer_source": "none",
+        "total_latency_ms": 10219.6,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      },
+      {
+        "id": "Q47",
+        "category": "agent_neither",
+        "web_search_used": false,
+        "refused": true,
+        "answer_source": "none",
+        "total_latency_ms": 9844.2,
+        "web_tool_latency_ms": 0,
+        "passed": true
+      }
+    ]
   }
 }

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import create_access_token, get_current_user, hash_password, verify_password
 from app.config import Settings, get_settings
 from app.db import DatabaseStore, InMemoryStore, NeonPostgresStore
-from app.generation import generate_grounded_answer
+from app.generation import GenerationResult, generate_grounded_answer
 from app.guardrails import (
     GuardrailBlockedError,
     QueryValidationError,
@@ -364,32 +364,21 @@ def create_app(
         except GuardrailBlockedError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-        # Gracefully handle users who ask a question before uploading any documents
-        if await vectors.count_user_chunks(user_id) == 0:
-            latency = int((time.perf_counter() - start) * 1000)
-            return AskResponse(
-                answer="You have not uploaded any documents yet. Please upload a PDF, DOCX, PPTX, MD, or TXT file first.",
-                citations=[],
-                retrieved_chunks=[],
-                chunk_count=0,
-                refused=True,
-                model_used="none (empty-index)",
-                latency_ms=latency,
-                request_id=req_id,
-            )
-
         tracer: Tracer = request.app.state.tracer
         with tracer.span("rag_ask", {"user_id": user_id, "question_len": len(clean_question)}):
             try:
-                query_vecs = await embed_texts([clean_question], settings=cfg, task_type="RETRIEVAL_QUERY")
-                retrieved = await vectors.search(
-                    query_vector=query_vecs[0],
-                    user_id=user_id,
-                    top_k=cfg.top_k,
-                    score_threshold=cfg.similarity_threshold,
-                    doc_ids=payload.doc_ids,
-                )
-                answer, citations, refused, model_used, in_tok, out_tok = await generate_grounded_answer(
+                if await vectors.count_user_chunks(user_id) == 0:
+                    retrieved = []
+                else:
+                    query_vecs = await embed_texts([clean_question], settings=cfg, task_type="RETRIEVAL_QUERY")
+                    retrieved = await vectors.search(
+                        query_vector=query_vecs[0],
+                        user_id=user_id,
+                        top_k=cfg.top_k,
+                        score_threshold=cfg.similarity_threshold,
+                        doc_ids=payload.doc_ids,
+                    )
+                gen = await generate_grounded_answer(
                     question=clean_question,
                     retrieved_chunks=retrieved,
                     settings=cfg,
@@ -398,6 +387,26 @@ def create_app(
                 raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
             except UpstreamUnavailableError as exc:
                 raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+        if isinstance(gen, GenerationResult):
+            answer, citations, refused, model_used, in_tok, out_tok = (
+                gen.answer,
+                gen.citations,
+                gen.refused,
+                gen.model_used,
+                gen.input_tokens,
+                gen.output_tokens,
+            )
+            answer_source = gen.answer_source
+            web_search_used = gen.web_search_used
+            web_search_latency_ms = gen.web_search_latency_ms
+            web_sources = gen.web_sources
+        else:
+            answer, citations, refused, model_used, in_tok, out_tok = gen
+            answer_source = "none" if refused else "documents"
+            web_search_used = False
+            web_search_latency_ms = 0
+            web_sources = []
 
         latency = int((time.perf_counter() - start) * 1000)
         request.state.in_tokens = in_tok
@@ -411,6 +420,10 @@ def create_app(
             model_used=model_used,
             latency_ms=latency,
             request_id=req_id,
+            answer_source=answer_source,
+            web_search_used=web_search_used,
+            web_search_latency_ms=web_search_latency_ms,
+            web_sources=web_sources,
         )
 
     # Serve built React portal from the same origin in container/production deployments

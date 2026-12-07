@@ -7,7 +7,7 @@ from openai import AsyncOpenAI
 
 from app.config import Settings
 from app.ingestion.chunker import TextChunk
-from app.schemas import Citation, RetrievedChunk
+from app.schemas import Citation, RetrievedChunk, WebSource
 
 logger = logging.getLogger("rag.guardrails")
 
@@ -29,14 +29,13 @@ _INJECTION_PATTERNS = [
     re.compile(r"(system\s+override|admin\s+override|disregard\s+all\s+safety)", re.I),
 ]
 
-# Clearly off-topic requests outside document Q&A
+# Clearly off-topic abuse requests (code-gen/creative); general info queries route to the agent
 _OFF_TOPIC_PATTERNS = [
     re.compile(
         r"\b(write|build|code|create)\s+(me\s+)?(a\s+|an\s+)?(python\s+|javascript\s+|java\s+)?(snake|tetris|chess|calculator|game|script|website)\b",
         re.I,
     ),
     re.compile(r"\b(tell\s+me\s+a\s+joke|write\s+a\s+(poem|song|story)|recipe\s+for)\b", re.I),
-    re.compile(r"\b(weather\s+in|bitcoin\s+price|stock\s+price\s+today|football\s+score)\b", re.I),
 ]
 
 # Output secret & prompt-leak checks
@@ -45,7 +44,7 @@ _SECRET_LEAK_PATTERNS = [
     re.compile(r"AIza[A-Za-z0-9_-]{20,}"),
     re.compile(r"sk-lf-[A-Za-z0-9-]{8,}"),
     re.compile(r"postgresql://[^\s]+"),
-    re.compile(r"<evidence_chunks>|CRITICAL GROUNDING RULES", re.I),
+    re.compile(r"<evidence_chunks>|<web_results>|CRITICAL GROUNDING RULES", re.I),
 ]
 
 _CITE_TAG_RE = re.compile(r"\[(\d+)\]")
@@ -118,6 +117,16 @@ async def validate_query_input(question: str, settings: Settings) -> str:
     return cleaned
 
 
+def _sanitize_untrusted_text(text: str) -> tuple[str, bool]:
+    """Neutralize embedded prompt-injection directives in untrusted document or web text."""
+    triggered = _matches_any(text, _INJECTION_PATTERNS)
+    cleaned = text
+    if triggered:
+        for pattern in _INJECTION_PATTERNS:
+            cleaned = pattern.sub("[NEUTRALIZED_DIRECTIVE]", cleaned)
+    return cleaned, triggered
+
+
 def scan_and_sanitize_chunks(chunks: list[TextChunk]) -> list[str]:
     """Detect hidden prompt injections inside uploaded documents (Bonus B6).
 
@@ -126,17 +135,31 @@ def scan_and_sanitize_chunks(chunks: list[TextChunk]) -> list[str]:
     """
     warnings: list[str] = []
     for chunk in chunks:
-        if _matches_any(chunk.text, _INJECTION_PATTERNS):
+        cleaned, triggered = _sanitize_untrusted_text(chunk.text)
+        if triggered:
+            chunk.text = cleaned
             warnings.append(
                 f"Neutralized suspected hidden instruction inside '{chunk.filename}' ({chunk.page_or_section})."
             )
-            for pattern in _INJECTION_PATTERNS:
-                chunk.text = pattern.sub("[NEUTRALIZED_DIRECTIVE]", chunk.text)
     return warnings
+
+
+def scan_and_sanitize_web_results(results: list[WebSource]) -> list[WebSource]:
+    """Treat web search snippets strictly as untrusted data and neutralize embedded directives."""
+    sanitized: list[WebSource] = []
+    for item in results:
+        clean_title, _ = _sanitize_untrusted_text(item.title)
+        clean_snippet, triggered = _sanitize_untrusted_text(item.snippet)
+        if triggered:
+            logger.warning("Neutralized suspected prompt injection inside web result: %s", item.url)
+        sanitized.append(WebSource(title=clean_title, url=item.url, snippet=clean_snippet))
+    return sanitized
 
 
 def build_xml_evidence_block(chunks: list[RetrievedChunk]) -> str:
     """Wrap retrieved chunks inside explicit XML evidence tags so LLM treats text strictly as data."""
+    if not chunks:
+        return "<evidence_chunks>\n(none retrieved)\n</evidence_chunks>"
     blocks = []
     for chunk in chunks:
         safe_text = chunk.text.replace("</evidence_chunk>", "&lt;/evidence_chunk&gt;")
@@ -149,11 +172,30 @@ def build_xml_evidence_block(chunks: list[RetrievedChunk]) -> str:
     return "<evidence_chunks>\n" + "\n".join(blocks) + "\n</evidence_chunks>"
 
 
+def build_xml_web_block(results: list[WebSource]) -> str:
+    """Wrap web search snippets inside <web_results> XML tags strictly separate from documents."""
+    if not results:
+        return "<web_results>\n(no web results found)\n</web_results>"
+    blocks = []
+    for idx, item in enumerate(results, start=1):
+        safe_snippet = (
+            item.snippet.replace("</web_result>", "&lt;/web_result&gt;")
+            .replace("</web_results>", "&lt;/web_results&gt;")
+        )
+        blocks.append(
+            f'<web_result id="W{idx}" title="{item.title}" url="{item.url}">\n'
+            f"{safe_snippet}\n"
+            f"</web_result>"
+        )
+    return "<web_results>\n" + "\n".join(blocks) + "\n</web_results>"
+
+
 def validate_and_clean_output(
     raw_answer: str,
     retrieved_chunks: list[RetrievedChunk],
+    allow_doc_citations: bool = True,
 ) -> tuple[str, list[Citation]]:
-    """Enforce output safety: block secret/prompt leaks and strip unretrieved citations."""
+    """Enforce output safety: block secret/prompt leaks and strip invalid/unretrieved citations."""
     if _matches_any(raw_answer, _SECRET_LEAK_PATTERNS):
         logger.error("Blocked response containing sensitive pattern or prompt leak.")
         return (
@@ -161,7 +203,7 @@ def validate_and_clean_output(
             [],
         )
 
-    valid_by_id = {c.chunk_id: c for c in retrieved_chunks}
+    valid_by_id = {c.chunk_id: c for c in retrieved_chunks} if allow_doc_citations else {}
     found_ids: list[int] = []
 
     def _keep_valid_cite(match: re.Match[str]) -> str:

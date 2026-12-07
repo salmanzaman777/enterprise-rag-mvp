@@ -1,5 +1,7 @@
 """Pydantic request and response schemas for Swagger/OpenAPI and type safety."""
 
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -90,6 +92,14 @@ class Citation(BaseModel):
     page_or_section: str
 
 
+class WebSource(BaseModel):
+    """Web search result returned separately from document citations."""
+
+    title: str
+    url: str
+    snippet: str
+
+
 class AskResponse(BaseModel):
     """Grounded RAG answer with verified citations and retrieved chunk transparency."""
 
@@ -101,6 +111,10 @@ class AskResponse(BaseModel):
     model_used: str
     latency_ms: int
     request_id: str
+    answer_source: Literal["documents", "web", "none"] = "documents"
+    web_search_used: bool = False
+    web_search_latency_ms: int = 0
+    web_sources: list[WebSource] = Field(default_factory=list)
 
 
 class HealthResponse(BaseModel):

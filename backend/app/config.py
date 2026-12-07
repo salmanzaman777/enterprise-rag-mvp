@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
 
+    # Agentic Web Search (Tavily Free Tier)
+    tavily_api_key: str = ""
+    web_search_max_results: int = 3
+    web_search_timeout_seconds: float = 10.0
+
     # Ingestion & Retrieval Limits
     max_file_size_bytes: int = 15 * 1024 * 1024  # 15 MB
     max_pdf_pages: int = 50
