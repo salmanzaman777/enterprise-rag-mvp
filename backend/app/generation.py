@@ -174,20 +174,19 @@ async def _run_provider_turn(
                 return (msg.content or "").strip(), in_tok, out_tok, web_used, web_latency_ms, web_sources
 
             web_used = True
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": msg.content or "",
-                    "tool_calls": [
-                        {
-                            "id": tc.id,
-                            "type": "function",
-                            "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                        }
-                        for tc in tool_calls
-                    ],
-                }
-            )
+            assistant_msg = msg.model_dump(exclude_none=True) if hasattr(msg, "model_dump") else {
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in tool_calls
+                ],
+            }
+            messages.append(assistant_msg)
 
             for tc in tool_calls:
                 if tc.function.name == "web_search":

@@ -4,11 +4,11 @@ A 100% code-based, **$0.00/month (zero credit card)** enterprise RAG service bui
 
 ---
 
-## Live Production Deployment (Bonus B8 — Verified Live)
-- **Web Application (Business Portal):** https://enterprise-rag-mvp.vercel.app
-- **REST API Base URL:** https://enterprise-rag-mvp.vercel.app
-- **Swagger OpenAPI Docs:** https://enterprise-rag-mvp.vercel.app/docs
-- **Health Check Endpoint:** https://enterprise-rag-mvp.vercel.app/health
+## Live Production & Feature Preview Deployments
+- **Feature Branch Preview (`feature/web-search-agent`):** https://samzam-web.vercel.app
+- **Feature Preview Swagger Docs:** https://samzam-web.vercel.app/docs
+- **Portfolio 1 Production (`main`, unchanged):** https://enterprise-rag-mvp.vercel.app
+- **Health Check Endpoint:** https://samzam-web.vercel.app/health
 
 ---
 

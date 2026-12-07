@@ -1,7 +1,7 @@
 {
   "mode": "live-api (gemini-embedding-001 + groq/gemini + tavily)",
   "question_count": 47,
-  "elapsed_seconds": 172.53,
+  "elapsed_seconds": 129.4,
   "config_a": {
     "config": "Config A",
     "total_chunks": 15,
@@ -36,16 +36,23 @@
   },
   "agentic_web_search": {
     "question_count": 12,
-    "routing_accuracy": 1.0,
-    "routing_correct": 10,
+    "routing_accuracy": 0.9,
+    "routing_correct": 9,
     "routing_total": 10,
     "neither_refusal_accuracy": 1.0,
-    "overall_agent_accuracy": 1.0,
-    "avg_doc_latency_ms": 5131.7,
-    "avg_web_latency_ms": 21350.4,
-    "avg_web_tool_latency_ms": 2245.4,
-    "extra_web_latency_ms": 16218.7,
-    "misrouted": [],
+    "overall_agent_accuracy": 0.9167,
+    "avg_doc_latency_ms": 4866.0,
+    "avg_web_latency_ms": 12187.3,
+    "avg_web_tool_latency_ms": 2667.2,
+    "extra_web_latency_ms": 7321.3,
+    "misrouted": [
+      {
+        "id": "Q44",
+        "category": "agent_web_search",
+        "question": "What is the Tavily Search API designed for?",
+        "reason": "Expected web_search=True, refused=False; got web_search=False, refused=True (source=none)."
+      }
+    ],
     "details": [
       {
         "id": "Q36",
@@ -53,7 +60,7 @@
         "web_search_used": false,
         "refused": false,
         "answer_source": "documents",
-        "total_latency_ms": 3741.7,
+        "total_latency_ms": 3358.5,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -63,7 +70,7 @@
         "web_search_used": false,
         "refused": false,
         "answer_source": "documents",
-        "total_latency_ms": 3159.9,
+        "total_latency_ms": 3525.2,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -73,7 +80,7 @@
         "web_search_used": false,
         "refused": false,
         "answer_source": "documents",
-        "total_latency_ms": 2803.0,
+        "total_latency_ms": 5370.6,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -83,7 +90,7 @@
         "web_search_used": false,
         "refused": false,
         "answer_source": "documents",
-        "total_latency_ms": 3159.4,
+        "total_latency_ms": 5655.9,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -93,7 +100,7 @@
         "web_search_used": false,
         "refused": false,
         "answer_source": "documents",
-        "total_latency_ms": 2994.2,
+        "total_latency_ms": 5255.1,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -103,8 +110,8 @@
         "web_search_used": true,
         "refused": false,
         "answer_source": "web",
-        "total_latency_ms": 6295.8,
-        "web_tool_latency_ms": 2275,
+        "total_latency_ms": 5521.1,
+        "web_tool_latency_ms": 1000,
         "passed": true
       },
       {
@@ -113,8 +120,8 @@
         "web_search_used": true,
         "refused": false,
         "answer_source": "web",
-        "total_latency_ms": 17783.4,
-        "web_tool_latency_ms": 2303,
+        "total_latency_ms": 19356.5,
+        "web_tool_latency_ms": 5641,
         "passed": true
       },
       {
@@ -123,19 +130,19 @@
         "web_search_used": true,
         "refused": false,
         "answer_source": "web",
-        "total_latency_ms": 30070.8,
-        "web_tool_latency_ms": 2538,
+        "total_latency_ms": 13678.3,
+        "web_tool_latency_ms": 3047,
         "passed": true
       },
       {
         "id": "Q44",
         "category": "agent_web_search",
-        "web_search_used": true,
-        "refused": false,
-        "answer_source": "web",
-        "total_latency_ms": 28391.5,
-        "web_tool_latency_ms": 2119,
-        "passed": true
+        "web_search_used": false,
+        "refused": true,
+        "answer_source": "none",
+        "total_latency_ms": 9478.6,
+        "web_tool_latency_ms": 0,
+        "passed": false
       },
       {
         "id": "Q45",
@@ -143,8 +150,8 @@
         "web_search_used": true,
         "refused": false,
         "answer_source": "web",
-        "total_latency_ms": 24210.7,
-        "web_tool_latency_ms": 1992,
+        "total_latency_ms": 10193.4,
+        "web_tool_latency_ms": 981,
         "passed": true
       },
       {
@@ -153,7 +160,7 @@
         "web_search_used": false,
         "refused": true,
         "answer_source": "none",
-        "total_latency_ms": 10219.6,
+        "total_latency_ms": 2995.2,
         "web_tool_latency_ms": 0,
         "passed": true
       },
@@ -163,7 +170,7 @@
         "web_search_used": false,
         "refused": true,
         "answer_source": "none",
-        "total_latency_ms": 9844.2,
+        "total_latency_ms": 3288.7,
         "web_tool_latency_ms": 0,
         "passed": true
       }

@@ -88,7 +88,7 @@ async def search_web(
             continue
         title = str(item.get("title", "")).strip() or url
         pub = str(item.get("published_date", "") or "").strip()
-        raw_content = str(item.get("content", "")).strip()[:800]
+        raw_content = str(item.get("content", "")).strip()[:550]
         snippet = f"[{pub}] {raw_content}" if pub else raw_content
         sources.append(WebSource(title=title, url=url, snippet=snippet))
 
