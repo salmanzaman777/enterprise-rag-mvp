@@ -49,11 +49,12 @@ async def test_web_queries_allowed_and_web_results_sanitized() -> None:
         score=0.40,
     )
     ans, cites = validate_and_clean_output(
-        "FastAPI was created by Sebastian Ramirez [1].",
+        "FastAPI was created by Sebastian Ramirez [1] 【W2】 [W1].",
         [chunk],
         allow_doc_citations=False,
     )
     assert "[1]" not in ans
+    assert "W2" not in ans and "W1" not in ans
     assert cites == []
 
 
@@ -111,20 +112,37 @@ async def test_agentic_routing_doc_web_and_neither(monkeypatch: pytest.MonkeyPat
     assert len(doc_res.citations) == 1
     assert doc_res.web_sources == []
 
-    # 2. Documents cannot answer -> LLM invokes web_search tool
-    async def fake_search_web(query: str, settings: Settings):
-        return [WebSource(title="FastAPI Docs", url="https://fastapi.tiangolo.com", snippet="Created by Sebastian Ramirez.")], 42
+    # 2. Documents cannot answer -> LLM invokes web_search tool (with multi-round alternate query)
+    search_calls: list[tuple[str, dict]] = []
+
+    async def fake_search_web(query: str, settings: Settings, **kwargs):
+        search_calls.append((query, kwargs))
+        if len(search_calls) == 1:
+            return [WebSource(title="Old Thread", url="https://example.com/old", snippet="General info.")], 25
+        return [
+            WebSource(title="FastAPI Docs", url="https://fastapi.tiangolo.com", snippet="Created by Sebastian Ramirez.")
+        ], 42
 
     monkeypatch.setattr("app.generation.search_web", fake_search_web)
-    fake_tc = SimpleNamespace(
+    fake_tc_1 = SimpleNamespace(
         id="call_1",
-        function=SimpleNamespace(name="web_search", arguments='{"query": "who created FastAPI"}'),
+        function=SimpleNamespace(name="web_search", arguments='{"query": "FastAPI creator", "topic": "general"}'),
+    )
+    fake_tc_2 = SimpleNamespace(
+        id="call_2",
+        function=SimpleNamespace(
+            name="web_search", arguments='{"query": "who created FastAPI Python", "time_range": "year"}'
+        ),
     )
     _mock_openai_sequence(
         [
             SimpleNamespace(
-                choices=[SimpleNamespace(message=SimpleNamespace(content="", tool_calls=[fake_tc]))],
+                choices=[SimpleNamespace(message=SimpleNamespace(content="", tool_calls=[fake_tc_1]))],
                 usage=SimpleNamespace(prompt_tokens=60, completion_tokens=20),
+            ),
+            SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="", tool_calls=[fake_tc_2]))],
+                usage=SimpleNamespace(prompt_tokens=90, completion_tokens=20),
             ),
             SimpleNamespace(
                 choices=[
@@ -135,7 +153,7 @@ async def test_agentic_routing_doc_web_and_neither(monkeypatch: pytest.MonkeyPat
                         )
                     )
                 ],
-                usage=SimpleNamespace(prompt_tokens=120, completion_tokens=25),
+                usage=SimpleNamespace(prompt_tokens=140, completion_tokens=25),
             ),
         ]
     )
@@ -145,8 +163,9 @@ async def test_agentic_routing_doc_web_and_neither(monkeypatch: pytest.MonkeyPat
     assert web_res.refused is False
     assert web_res.citations == []
     assert "[1]" not in web_res.answer
-    assert web_res.web_search_latency_ms == 42
-    assert len(web_res.web_sources) == 1
+    assert web_res.web_search_latency_ms == 67
+    assert len(web_res.web_sources) == 2
+    assert search_calls[1][1] == {"time_range": "year"}
 
     # 3. Neither can answer -> clear refusal
     _mock_openai_sequence(

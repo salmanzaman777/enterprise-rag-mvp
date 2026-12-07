@@ -49,6 +49,7 @@ _SECRET_LEAK_PATTERNS = [
 
 _CITE_TAG_RE = re.compile(r"\[(\d+)\]")
 _FULLWIDTH_CITE_RE = re.compile(r"【(\d+)】")
+_WEB_INTERNAL_TAG_RE = re.compile(r"[\[【]W\d+[\]】]")
 
 
 def _matches_any(text: str, patterns: list[re.Pattern[str]]) -> bool:
@@ -216,6 +217,8 @@ def validate_and_clean_output(
         return ""
 
     normalized_answer = _FULLWIDTH_CITE_RE.sub(r"[\1]", raw_answer)
+    if not allow_doc_citations:
+        normalized_answer = _WEB_INTERNAL_TAG_RE.sub("", normalized_answer)
     cleaned_answer = _CITE_TAG_RE.sub(_keep_valid_cite, normalized_answer).strip()
     cleaned_answer = re.sub(r" {2,}", " ", cleaned_answer)
 
